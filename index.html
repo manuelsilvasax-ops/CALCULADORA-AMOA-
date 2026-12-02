@@ -28,6 +28,10 @@ h1,h2,h3{font-family:Spectral,Georgia,serif;font-weight:600;line-height:1.08;tex
 h1{font-size:clamp(30px,4vw,44px)}h2{font-size:clamp(24px,2.6vw,32px);margin-bottom:6px}h3{font-size:20px;margin:0 0 8px}
 .lede{color:var(--mute);max-width:70ch;margin:8px 0 0}
 header.band{border-bottom:1px solid var(--line);padding-bottom:20px}
+.profnome{margin:0 0 14px;padding:10px 16px;border-left:6px solid var(--wine);background:var(--panel);border-radius:0 10px 10px 0;display:inline-block;max-width:100%}
+.profnome[hidden]{display:none}
+.profnome small{display:block;font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
+.profnome b{display:block;font-family:Spectral,Georgia,serif;font-weight:600;font-size:clamp(34px,5vw,56px);line-height:1.05;color:var(--wine);overflow-wrap:anywhere}
 .grid{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(20px,3vw,40px);align-items:start}
 .calgrid{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:clamp(20px,3vw,36px);align-items:start;margin-top:18px}
 @media(max-width:900px){.grid,.calgrid{grid-template-columns:minmax(0,1fr)}}
@@ -148,6 +152,7 @@ textarea{font:inherit;font-size:14px;width:100%;padding:8px 10px;border:1px soli
 </div>
 <header class="band"><div class="wrap">
 <div class="userbar"><span id="who"></span><button type="button" class="ghost sm" id="logout" hidden>Sair</button></div>
+<div id="nomeTopo" class="profnome" aria-live="polite" hidden><small>Professor</small><b></b></div>
 <h1 id="h1">Horas letivas e não letivas: calculadora AMOA</h1>
 <div id="cloud" class="hint" role="status" style="font-weight:600;margin-top:6px"></div>
 <p class="lede">Horário completo, incompleto ou parcial, segundo o CCT CNEF/FENPROF (BTE n.º 41, 8 nov. 2026). A componente não letiva de estabelecimento não é presencial: passa para um banco de horas anual, a que se somam as horas dos dias de paragem letiva do ano letivo (setembro a agosto).</p>
@@ -499,8 +504,10 @@ $('tabSal').addEventListener('change',e=>{G.tab=e.target.value;setTab(G.tab);niv
 // ---- render ----
 let brush='L',lastIso=null;
 const MESES=['setembro','outubro','novembro','dezembro','janeiro','fevereiro','março','abril','maio','junho','julho','agosto'];
+function nomeCurto(n){const w=String(n||'').trim().split(/\s+/).filter(Boolean);return w.length>1?w[0]+' '+w[w.length-1]:(w[0]||'')}
 function render(){
   const c=calc(S),a=A();
+  {const nc=nomeCurto(S.nome),el=$('nomeTopo');el.hidden=!nc;el.querySelector('b').textContent=nc;document.title=nc?nc+' · Calculadora horas AMOA':'Calculadora horas AMOA'}
   $('tipo').textContent=c.Lh>c.ref?'Acumulação de funções: '+nf(c.r*100,1)+'% do completo (regra de três)':c.Lh===c.ref?'Horário completo':'Horário incompleto/parcial: '+nf(c.r*100,1)+'% do completo';
   $('bigLbl').textContent=`Banco de horas anual · ${G.Y}/${G.Y+1}`;
   $('bigTotal').textContent=fmt(c.total);
