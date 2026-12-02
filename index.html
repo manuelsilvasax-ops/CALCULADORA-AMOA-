@@ -28,6 +28,12 @@ h1,h2,h3{font-family:Spectral,Georgia,serif;font-weight:600;line-height:1.08;tex
 h1{font-size:clamp(30px,4vw,44px)}h2{font-size:clamp(24px,2.6vw,32px);margin-bottom:6px}h3{font-size:20px;margin:0 0 8px}
 .lede{color:var(--mute);max-width:80ch;margin:8px 0 0;font-size:13.5px;line-height:1.5}
 header.band{border-bottom:1px solid var(--line);padding-bottom:20px}
+/* modo professor: só identificação, horário, calendário (leitura) e as suas atividades */
+.so-prof{display:none}body.mp .so-prof{display:block}body.mp .so-dir{display:none!important}
+body.mp section .wrap.grid{display:block;max-width:760px}
+body.mp #usoBand .two{grid-template-columns:minmax(0,1fr);max-width:760px;margin:0 auto}
+body.mp #frm,body.mp #calendario .calgrid{pointer-events:none}body.mp #frm .profsel{pointer-events:auto}
+body.mp [data-dact],body.mp #horClr,body.mp #xAdd,body.mp #tAct button,body.mp #parList button,body.mp #ferList button,body.mp #ferOpen,body.mp #addPar{display:none!important}
 .profnome{margin:0 0 14px;padding:10px 16px;border-left:6px solid var(--wine);background:var(--panel);border-radius:0 10px 10px 0;display:inline-block;max-width:100%}
 .profnome[hidden]{display:none}
 .profnome small{display:block;font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
@@ -147,7 +153,7 @@ textarea{font:inherit;font-size:14px;width:100%;padding:8px 10px;border:1px soli
 <body>
 <div id="auth" class="modal" role="dialog" aria-modal="true" aria-labelledby="authT">
 <div class="mbox">
-<h2 id="authT" style="font-size:26px">Calculadora AMOA · Direção</h2>
+<h2 id="authT" style="font-size:26px">Calculadora AMOA</h2>
 <p class="hint" style="margin:6px 0 14px">Entre com a sua conta da direção. Os dados ficam guardados na base de dados da AMOA e aparecem em qualquer computador.</p>
 <form id="authForm">
 <div class="f"><label for="authEmail">Email</label><input id="authEmail" type="email" autocomplete="email" required></div>
@@ -156,7 +162,7 @@ textarea{font:inherit;font-size:14px;width:100%;padding:8px 10px;border:1px soli
 <div class="acts"><button type="button" class="ghost sm" id="authReset">Esqueci-me da palavra-passe</button><button type="button" class="ghost sm" id="authOut" hidden>Sair desta conta</button></div>
 </form>
 <div id="authMsg" role="status" style="margin-top:12px;font-size:14px;font-weight:600"></div>
-<p class="hint" style="margin-top:16px;border-top:1px solid var(--line);padding-top:12px">Professores: registem as atividades em <a href="/registo">registo de atividades</a>; não precisam de conta.</p>
+<p class="hint" style="margin-top:16px;border-top:1px solid var(--line);padding-top:12px">Professores: entrem com o email que a direção pôs na vossa ficha (na primeira vez, carreguem em Criar conta). Veem o vosso horário e o calendário e registam as vossas atividades. Também podem registar atividades sem conta na página <a href="/registo">registo de atividades</a>.</p>
 </div>
 </div>
 <header class="band"><div class="wrap">
@@ -173,7 +179,8 @@ textarea{font:inherit;font-size:14px;width:100%;padding:8px 10px;border:1px soli
 <div class="f"><label for="nome">Professor</label><input id="nome" placeholder="Nome do professor"></div>
 <div class="f"><label for="ano">Ano letivo</label><select id="ano"></select></div>
 </div>
-<div class="drop" id="drop">
+<div class="f so-dir"><label for="email">Email do professor (acesso à aplicação)</label><input id="email" type="email" autocomplete="off" placeholder="email@exemplo.pt"><div class="hint" id="emailHint">Com este email o professor cria a sua conta e vê o horário e o calendário, só para leitura, e regista as suas atividades para a direção validar.</div></div>
+<div class="drop so-dir" id="drop">
 <label for="pdf" style="font-weight:600">Importar horário do MuSA (PDF)</label>
 <input type="file" id="pdf" accept="application/pdf,.pdf" multiple>
 <div class="hint">Arraste para aqui um ou vários PDFs. O ficheiro é lido neste navegador e não é enviado para lado nenhum. Só contam as aulas de 45 minutos; alunos assinalados com * (temporários, pagos à parte) não contam.</div>
@@ -201,16 +208,16 @@ textarea{font:inherit;font-size:14px;width:100%;padding:8px 10px;border:1px soli
 <div class="f"><label for="dur">Duração do bloco (min)</label><input id="dur" type="number" min="1" step="5" inputmode="numeric"></div>
 </div>
 <label class="chk"><input type="checkbox" id="cargo"><span>Direção de turma ou cargo de coordenação<br><span class="hint">Art. 17.º, n.º 4: 1h semanal de estabelecimento fica afeta ao cargo e não vai para o banco.</span></span></label>
-<div class="f"><label for="tabSal">Tabela salarial</label><select id="tabSal"><option value="2025">Em vigor em setembro de 2025 (art. 63.º, n.º 1, al. b) · BTE 31/2024</option><option value="2026">Novo CCT · a partir de 1 set. 2026 (BTE 41/2026)</option></select><div class="hint">A AMOA aplica as tabelas de 2025 e, em troca, mais 4 dias de férias.</div></div>
-<div class="row">
+<div class="f so-dir"><label for="tabSal">Tabela salarial</label><select id="tabSal"><option value="2025">Em vigor em setembro de 2025 (art. 63.º, n.º 1, al. b) · BTE 31/2024</option><option value="2026">Novo CCT · a partir de 1 set. 2026 (BTE 41/2026)</option></select><div class="hint">A AMOA aplica as tabelas de 2025 e, em troca, mais 4 dias de férias.</div></div>
+<div class="row so-dir">
 <div class="f"><label for="nivel">Nível de vencimento</label><select id="nivel"></select></div>
 <div class="f"><label for="rm">Retribuição mensal (22h)</label><input id="rm" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0,00"><div class="hint" id="rmHint">€</div></div>
 </div>
-<label class="chk"><input type="checkbox" id="nivelAuto"><span>Nível automático pelo tempo de serviço<br><span class="hint" id="nivelAutoHint">Anos completos de serviço do quadro "Tempo de serviço" (Anexo III). Escolha qualquer nível da tabela certa (A, B, K ou P) para a calculadora usar essa tabela.</span></span></label>
+<label class="chk so-dir"><input type="checkbox" id="nivelAuto"><span>Nível automático pelo tempo de serviço<br><span class="hint" id="nivelAutoHint">Anos completos de serviço do quadro "Tempo de serviço" (Anexo III). Escolha qualquer nível da tabela certa (A, B, K ou P) para a calculadora usar essa tabela.</span></span></label>
 <label class="chk"><input type="checkbox" id="artistico"><span>Ensino artístico especializado<br><span class="hint">Não se aplica o limite de 24 tempos semanais (art. 17.º, n.º 9).</span></span></label>
 </form>
 
-<div aria-live="polite">
+<div aria-live="polite" class="so-dir">
 <div style="font-size:14px;color:var(--mute)" id="bigLbl">Banco de horas anual disponível</div>
 <div class="big" id="bigTotal">0h00</div>
 <div class="hint" id="bigSub"></div>
@@ -230,8 +237,9 @@ textarea{font:inherit;font-size:14px;width:100%;padding:8px 10px;border:1px soli
 
 <section class="band alt" id="calendario"><div class="wrap">
 <h2 id="calTitle">Calendário do ano letivo</h2>
-<p class="lede">Escolha um pincel e clique nos dias. Para marcar vários dias seguidos, clique no primeiro e depois, com Shift, no último; ou use as datas "de/até" de cada paragem. Clicar de novo num dia com o mesmo pincel desmarca-o. As férias do professor, marcadas no botão Abrir calendário de férias, aparecem a amarelo, com contorno da cor da paragem quando calham numa paragem. Os feriados nacionais são preenchidos automaticamente; o calendário de paragens é de exemplo: ajuste-o ao da AMOA.</p>
-<div class="brushes" id="brushes" role="toolbar" aria-label="Pincel"></div>
+<p class="lede so-prof" id="calLedeProf">Calendário da escola com as suas férias marcadas pela direção. Só para consulta.</p>
+<p class="lede so-dir">Escolha um pincel e clique nos dias. Para marcar vários dias seguidos, clique no primeiro e depois, com Shift, no último; ou use as datas "de/até" de cada paragem. Clicar de novo num dia com o mesmo pincel desmarca-o. As férias do professor, marcadas no botão Abrir calendário de férias, aparecem a amarelo, com contorno da cor da paragem quando calham numa paragem. Os feriados nacionais são preenchidos automaticamente; o calendário de paragens é de exemplo: ajuste-o ao da AMOA.</p>
+<div class="brushes so-dir" id="brushes" role="toolbar" aria-label="Pincel"></div>
 <div class="counts" id="counts"></div>
 <div class="calgrid">
 <div class="months" id="months"></div>
@@ -269,44 +277,50 @@ textarea{font:inherit;font-size:14px;width:100%;padding:8px 10px;border:1px soli
 </div></section>
 
 <section class="band" id="usoBand"><div class="wrap two">
-<div id="bancoCol">
+<div id="bancoCol" class="so-dir">
 <h2>Banco anual</h2>
 <p class="lede" style="margin-bottom:14px">Estabelecimento semanal vezes as semanas letivas (dias letivos ÷ 5), mais as horas de cada dia de paragem letiva conforme o dia da semana. Dias de férias e feriados não contam.</p>
 <div class="scroll"><table id="tAno"></table></div>
 </div>
 <div>
 <h2 id="usoTitle">Utilização do banco</h2>
-<div class="card" id="pendBox" style="margin:12px 0">
+<div class="card so-dir" id="pendBox" style="margin:12px 0">
 <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center"><b style="font-size:15px">Atividades enviadas pelos professores</b><button type="button" class="ghost sm" id="pendReload">Atualizar</button></div>
-<div class="hint">Os professores registam as atividades na página <a href="/registo" target="_blank" rel="noopener">Registo de atividades</a> (sem conta) e enviam-nas para aqui. Ao validar, entram na ficha do professor com o mesmo nome.</div>
+<div class="hint">Os professores enviam as atividades para aqui de duas maneiras: entrando na aplicação com a sua conta (o email tem de estar na ficha do professor, na caixa 1), ou na página <a href="/registo" target="_blank" rel="noopener">Registo de atividades</a>, sem conta. Ao validar, entram na ficha do professor.</div>
 <div class="acts"><code style="font-size:13px;overflow-wrap:anywhere" id="regUrl"></code><button type="button" class="ghost sm" id="copyApp">Copiar link para os professores</button></div>
 <div class="hint" id="pendEstado" role="status" style="font-weight:600;margin-top:6px"></div>
 <div id="pendList"></div>
 </div>
-<div class="card" id="gfBox" hidden style="margin:12px 0">
+<div class="card so-dir" id="gfBox" hidden style="margin:12px 0">
 <b style="font-size:15px">Atividades do formulário Google</b>
 <div class="hint">Os professores preenchem o Google Forms; as respostas ficam na folha Google Sheets do formulário. Carregue em Verificar para ver as novas e validá-las: entram na ficha do professor com o mesmo nome completo.</div>
 <div class="f" style="margin:10px 0 0"><label for="gfSheet">Link da folha de respostas (Google Sheets)</label><input id="gfSheet" placeholder="https://docs.google.com/spreadsheets/d/…"></div>
 <div class="acts"><button type="button" id="gfBtn">Verificar novas atividades</button><span class="hint" id="gfEstado" role="status"></span></div>
 <div id="gfList"></div>
 </div>
-<div class="card" id="impBox" style="margin:12px 0">
+<div class="card so-dir" id="impBox" style="margin:12px 0">
 <b style="font-size:15px">Mensagens antigas (WhatsApp ou email)</b>
 <div class="hint">Para mensagens enviadas com a versão anterior da aplicação. Os professores registam as atividades na aplicação aplicação de registo e enviavam a mensagem por WhatsApp ou email. Cole aqui uma ou várias mensagens: cada atividade entra na ficha do professor com o mesmo nome.</div>
 <div class="f" style="margin:12px 0 0"><label for="impTxt">Mensagens dos professores</label><textarea id="impTxt" rows="4" style="font:inherit;font-size:15px;width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--ink)" placeholder="Cole aqui as mensagens que começam por «Registo de atividades AMOA»"></textarea></div>
 <div class="acts"><button type="button" id="impBtn">Importar atividades</button></div>
 <div id="impRes" role="status" class="hint" style="margin-top:8px"></div>
 </div>
-<div class="card" id="linkBox" hidden style="margin:12px 0">
+<div class="card so-dir" id="linkBox" hidden style="margin:12px 0">
 <b style="font-size:15px">Link para os professores registarem atividades</b>
 <div class="hint">Abre diretamente o quadro das atividades. Cada professor entra com a sua conta Claude (convidado por email, nível Contributor) e só vê as suas atividades. As que registar aparecem aqui, na ficha dele.</div>
 <div class="acts"><code style="font-size:13px;overflow-wrap:anywhere">https://claude.ai/artifact/AHpkvDMUxXe679tipr5VmT#atividades</code><button type="button" class="ghost sm" id="copyLink">Copiar link</button></div>
 <div class="f" style="margin-top:12px;margin-bottom:0"><label for="uidSel">Conta deste professor no link</label><select id="uidSel"></select><div class="hint" id="uidHint"></div></div>
 </div>
-<div class="card" id="profBox" hidden style="margin:12px 0">
+<div class="card so-dir" id="profBox" hidden style="margin:12px 0">
 <div id="profWho" style="font-weight:600"></div>
 <div class="f" style="margin:10px 0 0"><label for="profNome">O seu nome (como no horário MuSA)</label><input id="profNome" placeholder="Ex.: Sérgio Tavares"></div>
 <div class="hint" id="profStat" role="status" style="margin-top:6px"></div>
+</div>
+<div class="card so-prof" id="mpBox" style="margin:12px 0">
+<div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center"><b style="font-size:15px">Atividades à espera de validação</b><button type="button" class="ghost sm" id="mpReload">Atualizar</button></div>
+<div class="hint">As atividades que registar ficam aqui até a direção as validar. Depois de validadas passam para a tabela em baixo e contam no seu banco de horas. Pode apagar uma atividade enquanto está à espera.</div>
+<div class="hint" id="mpMsg" role="status" style="font-weight:600;margin-top:6px"></div>
+<div id="mpList"></div>
 </div>
 <p class="lede" id="usoLede">Atividades externas: concertos, captação de alunos, apresentações, audições. Cada atividade pode ter vários dias e vários períodos no mesmo dia (manhã, tarde, noite).</p>
 <div class="card" style="margin-top:14px">
@@ -317,11 +331,11 @@ textarea{font:inherit;font-size:14px;width:100%;padding:8px 10px;border:1px soli
 <div class="acts"><button type="button" id="addAct">Registar atividade</button><button type="button" class="ghost" id="cancelAct" hidden>Cancelar edição</button></div>
 </div>
 <div class="scroll" style="margin-top:14px"><table class="stack" id="tAct"></table></div>
-<div class="acts"><button type="button" class="ghost sm" id="csvAct">Copiar registo de atividades (CSV)</button></div>
+<div class="acts so-dir"><button type="button" class="ghost sm" id="csvAct">Copiar registo de atividades (CSV)</button></div>
 </div>
 </div></section>
 
-<section class="band" id="tsBand"><div class="wrap">
+<section class="band so-dir" id="tsBand"><div class="wrap">
 <h2>Tempo de serviço</h2>
 <p class="lede">Declarações de tempo de serviço do professor, de 1999/2000 a 2025/2026. Os PDFs da DGAE são lidos diretamente; as páginas digitalizadas (imagens) acrescentam uma linha para preencher à mão. Faltas injustificadas e licenças sem vencimento são descontadas. Conta-se em dias, com no máximo 22 horas semanais por dia somando todas as escolas; acima disso, as horas a mais não contam (a AMOA e os coeficientes mais altos contam primeiro).</p>
 <div class="row" style="margin-top:14px;max-width:720px">
@@ -345,7 +359,7 @@ textarea{font:inherit;font-size:14px;width:100%;padding:8px 10px;border:1px soli
 </div></div>
 </div></section>
 
-<section class="band alt"><div class="wrap">
+<section class="band alt so-dir" id="listaBand"><div class="wrap">
 <h2>Lista de professores</h2>
 <p class="lede">Guarde o cálculo de cada professor. Carregar volta a pôr os dados na calculadora para editar. O calendário de paragens e feriados é comum; as férias, o horário semanal e as atividades são de cada professor.</p>
 <div class="acts"><button type="button" id="save">Guardar professor na lista</button><button type="button" class="ghost" id="novo">Novo professor</button><button type="button" class="ghost" id="csv">Copiar tabela (CSV para Excel)</button><button type="button" class="ghost" id="expAll">Copiar cópia de segurança</button><button type="button" class="ghost" id="impAllOpen">Importar dados</button><span class="ok" id="msg" role="status"></span></div>
@@ -445,7 +459,8 @@ try{
 const A=()=>(G.anos[G.Y]=G.anos[G.Y]||seedAno(G.Y));
 let PROF=false,DBX=null,UID=null,REM={},PN={},USR=null,profRef=null,wchain=Promise.resolve(),profData={};
 const mkid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
-const persist=()=>{if(PROF)return;try{localStorage.setItem(KEY,JSON.stringify({S,L,editIdx,G}))}catch(e){}try{scheduleSync()}catch(e){}};
+let MP=false;
+const persist=()=>{if(PROF||MP)return;try{localStorage.setItem(KEY,JSON.stringify({S,L,editIdx,G}))}catch(e){}try{scheduleSync()}catch(e){}};
 const ferDir=s=>num(s.ferBase)+(s.fer4?4:0)+(s.fer2?2:0);
 function sugFerias(s,Y){const a=A(),out=[];let d=`${Y+1}-08-31`;const lim=`${Y}-09-01`;while(out.length<ferDir(s)&&d>=lim){if(!isWk(d)&&a.cal[d]?.t!=='H')out.push(d);d=addDia(d,-1)}return out.sort()}
 // agrupa os dias de férias em períodos: dias úteis seguidos (fins de semana e feriados no meio não partem o período)
@@ -524,13 +539,13 @@ function calc(s){
 }
 
 // ---- formulário ----
-const F=['nome','ref','letivas','blocos','bc','dur','semanas','pct','ferBase','nivel','rm'];
+const F=['nome','email','ref','letivas','blocos','bc','dur','semanas','pct','ferBase','nivel','rm'];
 function autoBlocos(s){const ref=+s.ref,Lh=Math.min(Math.max(num(s.letivas),0),33),bc=num(s.bc),du=num(s.dur);const exact=Lh*bc/ref;let b=Math.round(exact);const max=ref===22?1320*Lh/ref:Lh*60;if(du>0)while(b>0&&b*du>max+0.01)b--;return{b,exact}}
 function syncAuto(){const on=S.auto;$('blocos').readOnly=on;$('blocos').style.opacity=on?.7:1;$('bcWrap').style.visibility=on?'visible':'hidden';
   if(on){const a=autoBlocos(S);S.blocos=a.b;$('blocos').value=a.b;$('blocosHint').textContent=`${nf(num(S.letivas))} × ${num(S.bc)} ÷ ${S.ref} = ${nf(a.exact)} → ${a.b} blocos`+(a.b<Math.round(a.exact)?' (arredondado para baixo para não passar o máximo)':'')}
   else $('blocosHint').textContent=S.horario?'Lido do horário MuSA (só aulas de 45′)':'Introdução manual'}
 function fill(){renderExtra();discEdit=false;renderDisc();F.forEach(k=>$(k).value=S[k]??'');['cargo','artistico','auto','fer4','fer2'].forEach(k=>$(k).checked=!!S[k]);$('nivelAuto').checked=S.nivelAuto!==false;$('letivas').max=33;$('ano').value=G.Y;syncAuto();renderWeekInputs()}
-function read(){['nome','ref','letivas','blocos','bc','dur','nivel','rm'].forEach(k=>S[k]=$(k).value);S.ref=22;readDisc();['cargo','artistico','auto'].forEach(k=>S[k]=$(k).checked);S.nivelAuto=$('nivelAuto').checked;$('letivas').max=33;syncAuto()}
+function read(){['nome','email','ref','letivas','blocos','bc','dur','nivel','rm'].forEach(k=>S[k]=$(k).value);S.ref=22;S.email=String(S.email||'').trim().toLowerCase();{const o=S.email&&L.find((t,i)=>i!==editIdx&&String(t.email||'').toLowerCase()===S.email);$('emailHint').style.color=o?'var(--coral)':'';$('emailHint').textContent=o?`Este email já está na ficha de ${o.nome}. Cada professor precisa de um email diferente.`:'Com este email o professor cria a sua conta e vê o horário e o calendário, só para leitura, e regista as suas atividades para a direção validar.'}readDisc();['cargo','artistico','auto'].forEach(k=>S[k]=$(k).checked);S.nivelAuto=$('nivelAuto').checked;$('letivas').max=33;syncAuto()}
 function renderWeekInputs(){$('week').innerHTML=WD.map((w,i)=>`<div><label for="w${i}" style="text-align:center">${w}</label><input id="w${i}" data-w="${i}" type="number" min="0" max="24" step="0.25" inputmode="decimal" value="${esc(S.semana?.[i]??'')}"></div>`).join('')}
 function nivelOpts(){$('nivel').innerHTML='<option value="">— escolher —</option>'+NIVEIS.map(([g,l])=>`<optgroup label="${esc(g)}">${l.map(([k,v])=>`<option value="${k}">${k} · ${eur(v)}</option>`).join('')}</optgroup>`).join('')+'<option value="outro">Outro valor</option>';$('nivel').value=S.nivel||''}
 $('tabSal').addEventListener('change',e=>{G.tab=e.target.value;setTab(G.tab);nivelOpts();render()});
@@ -578,7 +593,7 @@ function render(){
   const acts=[...(S.acts||[]).map((x,i)=>({...x,i})),...remItems.map(x=>({...x,i:-1,rem:true}))].sort((p,q)=>firstDate(p).localeCompare(firstDate(q)));
   $('tAct').innerHTML=acts.length?'<thead><tr><th>Atividade</th><th class="n">Dias</th><th class="n">Horas</th><th></th></tr></thead><tbody>'+acts.map(x=>{const g=byDay(x);
     const det=x.sess?Object.keys(g).sort().map(d=>`<div><b>${esc(dataPT(d))}</b> · ${g[d].map(s=>`${esc(s.ent)}–${esc(s.sai)} (${periodo(s.ent)})`).join(', ')}</div>`).join(''):(x.data?`<div>${esc(dataPT(x.data))}</div>`:'');
-    return`<tr${!x.rem&&x.i===D.edit?' style="background:var(--panel)"':''}><td>${esc(x.desc)}${x.rem?'<span class="tag">registada pelo professor</span>':''}${x.prof?'<span class="tag">enviada pelo professor</span>':''}<div class="days">${det}</div></td><td class="n">${x.sess?Object.keys(g).length:1}</td><td class="n">${fmt(actMin(x))}</td><td style="white-space:nowrap">${x.rem?`<button type="button" class="ghost sm" data-rr="${esc(x.id||'')}">Remover</button>`:`<button type="button" class="ghost sm" data-ae="${x.i}">Editar</button> <button type="button" class="ghost sm" data-ar="${x.i}">Remover</button>`}</td></tr>`}).join('')+(PROF?`<tr class="tot"><td>Total registado</td><td></td><td class="n">${fmt(c.usado)}</td><td></td></tr></tbody>`:`<tr class="tot"><td>Saldo disponível</td><td></td><td class="n">${fmt(c.saldo)}</td><td></td></tr></tbody>`):(PROF?'<tbody><tr><td class="empty">Ainda não registou atividades.</td></tr></tbody>':'<tbody><tr><td class="empty">Ainda não há atividades registadas. O saldo é o banco total: '+fmt(c.total)+'.</td></tr></tbody>');
+    return`<tr${!x.rem&&x.i===D.edit?' style="background:var(--panel)"':''}><td>${esc(x.desc)}${x.rem?'<span class="tag">registada pelo professor</span>':''}${x.prof?'<span class="tag">enviada pelo professor</span>':''}<div class="days">${det}</div></td><td class="n">${x.sess?Object.keys(g).length:1}</td><td class="n">${fmt(actMin(x))}</td><td style="white-space:nowrap">${x.rem?`<button type="button" class="ghost sm" data-rr="${esc(x.id||'')}">Remover</button>`:`<button type="button" class="ghost sm" data-ae="${x.i}">Editar</button> <button type="button" class="ghost sm" data-ar="${x.i}">Remover</button>`}</td></tr>`}).join('')+(PROF?`<tr class="tot"><td>Total registado</td><td></td><td class="n">${fmt(c.usado)}</td><td></td></tr></tbody>`:`<tr class="tot so-dir"><td>Saldo disponível</td><td></td><td class="n">${fmt(c.saldo)}</td><td></td></tr></tbody>`):(PROF?'<tbody><tr><td class="empty">Ainda não registou atividades.</td></tr></tbody>':'<tbody><tr><td class="empty">Ainda não há atividades registadas. O saldo é o banco total: '+fmt(c.total)+'.</td></tr></tbody>');
   renderLink();
   renderDraft();
   // lista
@@ -655,7 +670,7 @@ function renderDraft(soft,err){
   D.sess.forEach((s,i)=>{const m=dur(s.ent,s.sai);tot+=m;const el=$('si'+i);if(el)el.innerHTML=m?`${fmt(m)}<small>${periodo(s.ent)}${hm(s.sai)<hm(s.ent)?' · até ao dia seguinte':''}</small>`:'<small>—</small>';const row=box.querySelector(`[data-row="${i}"]`);if(row)row.classList.toggle('bad',ov.has(i)||(!!err&&(!s.data||!s.ent||!s.sai||!m)))});
   const dias=new Set(D.sess.filter(s=>s.data&&dur(s.ent,s.sai)).map(s=>s.data)).size;
   $('sessTot').textContent=`Total desta atividade: ${fmt(tot)} em ${dias} ${dias===1?'dia':'dias'} e ${D.sess.length} ${D.sess.length===1?'período':'períodos'}`+(ov.size?' · Atenção: há períodos sobrepostos no mesmo dia.':'');
-  $('aDesc').value=D.desc;$('aDescLbl').textContent=D.edit>=0?'Editar atividade':'Nova atividade';$('addAct').textContent=D.edit>=0?'Guardar alterações':'Registar atividade';$('cancelAct').hidden=D.edit<0;
+  $('aDesc').value=D.desc;$('aDescLbl').textContent=D.edit>=0?'Editar atividade':MP?'Registar nova atividade':'Nova atividade';$('addAct').textContent=D.edit>=0?'Guardar alterações':MP?'Enviar para validação':'Registar atividade';$('cancelAct').hidden=D.edit<0;
 }
 const flash=t=>{$('msg').textContent=t;setTimeout(()=>{$('msg').textContent=''},2500)};
 
@@ -1057,6 +1072,8 @@ window.addEventListener('hashchange',()=>{if(location.hash==='#atividades'&&!PRO
 
 G.tab=G.tab||'2025';setTab(G.tab);$('tabSal').value=G.tab;nivelOpts();
 $('expAll').addEventListener('click',()=>{read();copy(JSON.stringify({tipo:'amoa-backup',v:1,S,L,editIdx,G}),'Cópia de segurança copiada: guarde-a num ficheiro de texto.')});
+function travar(){document.querySelectorAll('#frm input,#frm select,#frm textarea,#frm button,#calendario input,#calendario select,#calendario button').forEach(x=>x.disabled=true)}
+render=(r=>function(){r();if(MP)travar()})(render);
 fill();render();
 // ---- base de dados da AMOA (Supabase) ----
 // estado/geral: calendário, professor aberto, ordem da lista · professores/<pid>: um registo por professor
@@ -1102,19 +1119,50 @@ async function iniciarNuvem(){
   }catch(e){cloudMsg('Não foi possível ligar à base de dados: os dados ficam neste navegador.','var(--coral)')}
   carregarPendentes();carregarDirecao()}
 
+// ---- modo professor: vê a sua ficha (sem tempo de serviço nem vencimento) e regista atividades ----
+let MPP=[],mpMsgTxt='';
+function modoProf(d){MP=true;document.body.classList.add('mp');
+  L=[];editIdx=-1;G=Object.assign({Y:curY(),anos:{}},d.G||{});S=Object.assign(blank(),d.p||{},{nivelAuto:false});
+  $('h1').textContent='As minhas horas · AMOA';
+  document.querySelector('header .lede').textContent='O seu horário e o calendário do ano letivo, só para consulta. Em baixo regista as suas atividades externas (concertos, audições, captação de alunos); a direção valida-as antes de contarem no banco de horas.';
+  $('usoTitle').textContent='As minhas atividades';$('aDescLbl').textContent='Registar nova atividade';$('addAct').textContent='Enviar para validação';
+  cloudMsg('');resetDraft();fill();render();carregarMinhas()}
+async function recarregarProf(){const m=await sb.rpc('meu_professor');if(!m.error&&m.data){const keep=D;G=Object.assign({Y:curY(),anos:{}},m.data.G||{});S=Object.assign(blank(),m.data.p||{},{nivelAuto:false});fill();D=keep;render()}}
+async function carregarMinhas(){const r=await sb.from('atividades_pendentes').select('id,atividade,sessoes,estado,criado,tratado').neq('estado','validada').order('criado',{ascending:false}).limit(60);
+  if(r.error){mpMsgTxt='Não foi possível ler as suas atividades. Carregue em Atualizar.';renderMinhas();return}MPP=r.data||[];renderMinhas()}
+function renderMinhas(){$('mpMsg').textContent=mpMsgTxt;const box=$('mpList');
+  if(!MPP.length){box.innerHTML='<p class="empty">Não tem atividades à espera de validação.</p>';return}
+  box.innerHTML=MPP.map(o=>{const ss=Array.isArray(o.sessoes)?o.sessoes:[],m=ss.reduce((t,x)=>t+dur(x.ent,x.sai),0),rec=o.estado==='recusada';
+    return`<div style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--line);font-size:14px"><span>${esc(o.atividade)} · <b>${fmt(m)}</b> · <span style="color:${rec?'var(--coral)':'var(--mute)'};font-weight:600">${rec?'recusada pela direção':'à espera de validação'}</span><span class="hint" style="display:block">${ss.map(x=>`${esc(dataPT(x.data))} ${esc(x.ent)}–${esc(x.sai)}`).join('; ')}</span></span>${rec?'':`<button type="button" class="ghost sm" data-mpd="${esc(o.id)}">Apagar</button>`}</div>`}).join('')}
+$('mpList').addEventListener('click',async e=>{const b=e.target.closest('[data-mpd]');if(!b||!confirm('Apagar esta atividade? A direção deixa de a ver.'))return;b.disabled=true;
+  const r=await sb.from('atividades_pendentes').delete().eq('id',b.dataset.mpd);mpMsgTxt=r.error?'Não foi possível apagar. Tente outra vez.':'Atividade apagada.';carregarMinhas()});
+$('mpReload').addEventListener('click',async()=>{mpMsgTxt='';await recarregarProf();carregarMinhas()});
+$('addAct').addEventListener('click',async e=>{if(!MP)return;e.stopImmediatePropagation();
+  const v=D.sess.filter(x=>x.data||x.ent||x.sai);
+  if(!v.length||v.some(x=>!x.data||!x.ent||!x.sai||dur(x.ent,x.sai)<=0)){renderDraft(false,true);$('sessTot').textContent='Preencha a data, a entrada e a saída de cada período.';return}
+  if(v.length>31){$('sessTot').textContent='No máximo 31 períodos por atividade. Divida-a em duas.';return}
+  const kz=sessKeys((S.acts||[]).concat(MPP.filter(o=>o.estado==='pendente').map(o=>({sess:o.sessoes})))),dd=new Set(),dup=v.filter(x=>{const k=sk(x);if(kz.has(k)||dd.has(k))return true;dd.add(k);return false});
+  if(dup.length){$('sessTot').textContent='Já tem uma atividade no mesmo dia e à mesma hora: '+dup.map(x=>`${dataPT(x.data)} ${x.ent}–${x.sai}`).join('; ')+'.';return}
+  const b=$('addAct');b.disabled=true;$('sessTot').textContent='A enviar…';
+  const r=await sb.from('atividades_pendentes').insert({nome:S.nome||'Professor',atividade:(D.desc.trim()||'Atividade').slice(0,200),sessoes:v.map(x=>({data:x.data,ent:x.ent,sai:x.sai}))});
+  b.disabled=false;
+  if(r.error){$('sessTot').textContent='Não foi possível enviar. Verifique a internet e tente outra vez.';return}
+  resetDraft();render();mpMsgTxt='Atividade enviada. Fica à espera de validação pela direção.';carregarMinhas()},true);
+
 // ---- atividades enviadas pelos professores (/registo) ----
 let PEND=[],pendMsg='';
 async function carregarPendentes(){if(!sb)return;const r=await sb.from('atividades_pendentes').select('*').eq('estado','pendente').order('criado');
   if(r.error){$('pendEstado').textContent='Não foi possível ler as atividades enviadas.';return}PEND=r.data||[];renderPend()}
 function renderPend(){const box=$('pendList');$('pendEstado').textContent=pendMsg;
   if(!PEND.length){box.innerHTML='<p class="empty">Não há atividades novas por validar.</p>';return}
-  const g={};PEND.forEach(o=>{(g[o.nome]=g[o.nome]||[]).push(o)});
+  const g={};PEND.forEach(o=>{const t=pidTarget(o.pid),n=t?t.t.nome:o.nome;(g[n]=g[n]||[]).push(o)});
   box.innerHTML=Object.keys(g).sort((a,b)=>a.localeCompare(b,'pt')).map(n=>{const tem=!!gfTarget(n),rows=g[n];
     return`<div style="border-top:1px solid var(--line);padding:10px 0"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center"><b>${esc(n)}</b>${tem?'':'<span class="hint" style="color:var(--coral)">sem ficha na lista com este nome</span>'}<button type="button" class="sm" data-pv="${esc(rows.map(o=>o.id).join(' '))}"${tem?'':' disabled'}>Validar todas (${rows.length})</button></div>
       ${rows.map(o=>{const ss=Array.isArray(o.sessoes)?o.sessoes:[],m=ss.reduce((t,x)=>t+dur(x.ent,x.sai),0);return`<div style="display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:center;padding:6px 0;font-size:14px"><span>${esc(o.atividade)} · <b>${fmt(m)}</b><span class="hint" style="display:block">${ss.map(x=>`${esc(dataPT(x.data))} ${esc(x.ent)}–${esc(x.sai)}`).join('; ')}</span></span><button type="button" class="ghost sm" data-pv="${esc(o.id)}"${tem?'':' disabled'}>Validar</button><button type="button" class="ghost sm" data-pr="${esc(o.id)}">Recusar</button></div>`}).join('')}</div>`}).join('')}
+function pidTarget(pid){if(!pid)return null;const i=L.findIndex(t=>t.pid===pid);return i<0?null:(i===editIdx?{t:S,idx:i}:{t:L[i],idx:i})}
 async function tratarPend(ids,estado){const r=await sb.from('atividades_pendentes').update({estado,tratado:new Date().toISOString(),tratado_por:(ME&&ME.email)||''}).in('id',ids);if(r.error)throw r.error}
 async function validarPend(ids){const ok=[],dup=[],sem=[],feitos=[];
-  PEND.filter(o=>ids.includes(o.id)).forEach(o=>{const g=gfTarget(o.nome);if(!g){sem.push(o.nome);return}
+  PEND.filter(o=>ids.includes(o.id)).forEach(o=>{const g=pidTarget(o.pid)||gfTarget(o.nome);if(!g){sem.push(o.nome);return}
     const t=g.t;t.acts=t.acts||[];const id='sb'+o.id;if(t.acts.some(x=>x.id===id)){dup.push(o);feitos.push(o.id);return}
     const kz=sessKeys(t.acts.concat(remOf(t))),ss=(o.sessoes||[]).map(x=>({data:x.data,ent:x.ent,sai:x.sai})).filter(x=>!kz.has(sk(x)));
     if(!ss.length){dup.push(o);feitos.push(o.id);return}
@@ -1154,7 +1202,10 @@ let arrancou=false;
 async function aposEntrar(session){if(!session){$('auth').hidden=false;$('logout').hidden=true;$('who').textContent='';$('authOut').hidden=true;return}
   ME=session.user;$('who').textContent=ME.email;$('logout').hidden=false;
   const r=await sb.rpc('sou_direcao');
-  if(r.error||!r.data){$('auth').hidden=false;$('authOut').hidden=false;authMsg(r.error?'Não foi possível verificar o acesso. Tente de novo.':`A conta ${ME.email} não tem acesso de direção. Peça a um membro da direção para a acrescentar em "Acesso da direção".`,'var(--coral)');return}
+  if(r.error){$('auth').hidden=false;$('authOut').hidden=false;authMsg('Não foi possível verificar o acesso. Tente de novo.','var(--coral)');return}
+  if(!r.data){const m=await sb.rpc('meu_professor');
+    if(m.error||!m.data){$('auth').hidden=false;$('authOut').hidden=false;authMsg(m.error?'Não foi possível verificar o acesso. Tente de novo.':`A conta ${ME.email} não está ligada a nenhum professor. Peça à direção para pôr este email na sua ficha.`,'var(--coral)');return}
+    $('auth').hidden=true;document.body.style.overflow='';authMsg('');if(!arrancou){arrancou=true;modoProf(m.data)}return}
   $('auth').hidden=true;document.body.style.overflow='';authMsg('');
   if(!arrancou){arrancou=true;iniciarNuvem()}}
 if(!sb){authMsg('Não foi possível carregar a ligação à base de dados. Verifique a internet e recarregue a página.','var(--coral)')}
