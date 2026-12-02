@@ -44,6 +44,7 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid 
 fieldset.disc{border:0;padding:0;margin:0 0 14px;min-width:0}fieldset.disc legend{font-weight:600;padding:0;margin-bottom:6px}
 .pills{display:flex;flex-wrap:wrap;gap:6px}
 .pills label{display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border:1px solid var(--line);border-radius:999px;background:var(--bg);font-size:14px;font-weight:500;cursor:pointer;user-select:none}
+.pills .pill{display:inline-flex;align-items:center;padding:5px 11px;border-radius:999px;font-size:14px;font-weight:600;border:1px solid var(--wine);background:color-mix(in srgb,var(--wine) 12%,var(--bg));color:var(--wine)}
 .pills input{accent-color:var(--wine);width:16px;height:16px;margin:0}
 .pills label:has(input:checked){border-color:var(--wine);background:color-mix(in srgb,var(--wine) 12%,var(--bg));color:var(--wine)}
 .pills label:has(input:focus-visible){outline:2px solid var(--wine);outline-offset:2px}
@@ -180,8 +181,7 @@ textarea{font:inherit;font-size:14px;width:100%;padding:8px 10px;border:1px soli
 <div id="horario"></div>
 <input type="hidden" id="ref" value="22">
 <fieldset class="f disc" id="discBox"><legend>Disciplinas que leciona</legend>
-<div class="pills" id="discList"></div>
-<div id="instBox" hidden><div class="hint" style="margin:8px 0 4px;font-weight:600">Instrumento</div><div class="pills" id="instList"></div></div>
+<div id="discView"></div>
 <div class="hint" id="discHint"></div>
 </fieldset>
 <div class="row">
@@ -419,15 +419,21 @@ function discDoHorario(h){const d=new Set(),i=new Set();((h&&h.aulas)||[]).forEa
   else{const k=INST.find(n=>t.startsWith(normD(n).split(' ')[0]));if(k){d.add('Instrumento');i.add(k)}}});
   return{disc:DISC.filter(x=>d.has(x)),inst:INST.filter(x=>i.has(x))}}
 function discTexto(s){const d=s.disc||[];return d.flatMap(x=>x==='Instrumento'?((s.inst||[]).length?s.inst:['Instrumento']):[x]).join(' · ')}
+let discEdit=false;
 function renderDisc(){
   if(!Array.isArray(S.disc)||(!S.disc.length&&!S.discManual&&S.horario)){const g=discDoHorario(S.horario);S.disc=g.disc;S.inst=g.inst;S.discAuto=g.disc.length>0}
-  const ck=(grp,v,on)=>`<label><input type="checkbox" data-${grp}="${esc(v)}"${on?' checked':''}>${esc(v)}</label>`;
-  $('discList').innerHTML=DISC.map(v=>ck('disc',v,S.disc.includes(v))).join('');
-  $('instList').innerHTML=INST.map(v=>ck('inst',v,(S.inst||[]).includes(v))).join('');
-  $('instBox').hidden=!S.disc.includes('Instrumento');
+  const sel=discTexto(S).split(' · ').filter(Boolean),v=$('discView');
+  if(!discEdit&&sel.length){
+    v.innerHTML=`<div class="pills">${sel.map(x=>`<span class="pill on">${esc(x)}</span>`).join('')}<button type="button" class="ghost sm" data-dact="edit">Alterar</button></div>`;
+  }else{
+    const ck=(grp,x,on)=>`<label><input type="checkbox" data-${grp}="${esc(x)}"${on?' checked':''}>${esc(x)}</label>`;
+    v.innerHTML=`<div class="pills" id="discList">${DISC.map(x=>ck('disc',x,S.disc.includes(x))).join('')}</div>
+<div id="instBox"${S.disc.includes('Instrumento')?'':' hidden'}><div class="hint" style="margin:8px 0 4px;font-weight:600">Instrumento</div><div class="pills" id="instList">${INST.map(x=>ck('inst',x,(S.inst||[]).includes(x))).join('')}</div></div>
+<div style="margin-top:8px"><button type="button" class="sm" data-dact="ok"${sel.length?'':' hidden'}>Concluir</button></div>`}
   $('discHint').textContent=S.discAuto?'Sugerido a partir do horário do MuSA. Confirme e carregue em Guardar.':''}
-$('discBox').addEventListener('change',()=>{S.discAuto=false;S.discManual=true;$('discHint').textContent=''});
-function readDisc(){S.disc=DISC.filter(v=>$('discList').querySelector(`[data-disc="${v}"]`)?.checked);S.inst=S.disc.includes('Instrumento')?INST.filter(v=>$('instList').querySelector(`[data-inst="${CSS.escape(v)}"]`)?.checked):[];$('instBox').hidden=!S.disc.includes('Instrumento')}
+$('discBox').addEventListener('click',e=>{const b=e.target.closest('[data-dact]');if(!b)return;discEdit=b.dataset.dact==='edit';renderDisc();if(discEdit)$('discList').querySelector('input')?.focus();else $('discBox').querySelector('[data-dact]')?.focus()});
+$('discBox').addEventListener('change',()=>{S.discAuto=false;S.discManual=true;$('discHint').textContent='';const ok=$('discBox').querySelector('[data-dact="ok"]');if(ok)ok.hidden=!discTexto(S).length});
+function readDisc(){const dl=$('discList');if(!dl)return;S.disc=DISC.filter(x=>dl.querySelector(`[data-disc="${x}"]`)?.checked);const il=$('instList');S.inst=S.disc.includes('Instrumento')?INST.filter(x=>il.querySelector(`[data-inst="${CSS.escape(x)}"]`)?.checked):[];$('instBox').hidden=!S.disc.includes('Instrumento')}
 const blank=()=>({nome:'',ref:22,letivas:22,blocos:29,auto:true,bc:29,dur:45,cargo:false,artistico:false,semanas:'',pct:100,semana:['','','','','',''],ferBase:22,fer4:true,fer2:false,fer:{},extra:[],nivelAuto:true,acts:[],disc:[],inst:[]});
 let S=blank(),L=[],editIdx=-1,G={Y:curY(),anos:{}};
 try{
@@ -522,7 +528,7 @@ function autoBlocos(s){const ref=+s.ref,Lh=Math.min(Math.max(num(s.letivas),0),3
 function syncAuto(){const on=S.auto;$('blocos').readOnly=on;$('blocos').style.opacity=on?.7:1;$('bcWrap').style.visibility=on?'visible':'hidden';
   if(on){const a=autoBlocos(S);S.blocos=a.b;$('blocos').value=a.b;$('blocosHint').textContent=`${nf(num(S.letivas))} × ${num(S.bc)} ÷ ${S.ref} = ${nf(a.exact)} → ${a.b} blocos`+(a.b<Math.round(a.exact)?' (arredondado para baixo para não passar o máximo)':'')}
   else $('blocosHint').textContent=S.horario?'Lido do horário MuSA (só aulas de 45′)':'Introdução manual'}
-function fill(){renderExtra();renderDisc();F.forEach(k=>$(k).value=S[k]??'');['cargo','artistico','auto','fer4','fer2'].forEach(k=>$(k).checked=!!S[k]);$('nivelAuto').checked=S.nivelAuto!==false;$('letivas').max=33;$('ano').value=G.Y;syncAuto();renderWeekInputs()}
+function fill(){renderExtra();discEdit=false;renderDisc();F.forEach(k=>$(k).value=S[k]??'');['cargo','artistico','auto','fer4','fer2'].forEach(k=>$(k).checked=!!S[k]);$('nivelAuto').checked=S.nivelAuto!==false;$('letivas').max=33;$('ano').value=G.Y;syncAuto();renderWeekInputs()}
 function read(){['nome','ref','letivas','blocos','bc','dur','nivel','rm'].forEach(k=>S[k]=$(k).value);S.ref=22;readDisc();['cargo','artistico','auto'].forEach(k=>S[k]=$(k).checked);S.nivelAuto=$('nivelAuto').checked;$('letivas').max=33;syncAuto()}
 function renderWeekInputs(){$('week').innerHTML=WD.map((w,i)=>`<div><label for="w${i}" style="text-align:center">${w}</label><input id="w${i}" data-w="${i}" type="number" min="0" max="24" step="0.25" inputmode="decimal" value="${esc(S.semana?.[i]??'')}"></div>`).join('')}
 function nivelOpts(){$('nivel').innerHTML='<option value="">— escolher —</option>'+NIVEIS.map(([g,l])=>`<optgroup label="${esc(g)}">${l.map(([k,v])=>`<option value="${k}">${k} · ${eur(v)}</option>`).join('')}</optgroup>`).join('')+'<option value="outro">Outro valor</option>';$('nivel').value=S.nivel||''}
