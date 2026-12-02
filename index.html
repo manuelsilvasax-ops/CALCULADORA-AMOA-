@@ -160,6 +160,10 @@ textarea{font:inherit;font-size:14px;width:100%;padding:8px 10px;border:1px soli
 
 <section class="band"><div class="wrap grid">
 <form class="card" id="frm" autocomplete="off">
+<div class="row">
+<div class="f"><label for="nome">Professor</label><input id="nome" placeholder="Nome do professor"></div>
+<div class="f"><label for="ano">Ano letivo</label><select id="ano"></select></div>
+</div>
 <div class="drop" id="drop">
 <label for="pdf" style="font-weight:600">Importar horário do MuSA (PDF)</label>
 <input type="file" id="pdf" accept="application/pdf,.pdf" multiple>
@@ -167,10 +171,6 @@ textarea{font:inherit;font-size:14px;width:100%;padding:8px 10px;border:1px soli
 <div id="pdfMsg" role="status" class="hint" style="font-weight:600"></div>
 </div>
 <div id="horario"></div>
-<div class="row">
-<div class="f"><label for="nome">Professor</label><input id="nome" placeholder="Nome do professor"></div>
-<div class="f"><label for="ano">Ano letivo</label><select id="ano"></select></div>
-</div>
 <div class="f"><label for="ref">Nível de ensino</label>
 <select id="ref"><option value="22">2.º/3.º ciclo, secundário, ensino especial (22h)</option><option value="25">Pré-escolar e 1.º ciclo (25h)</option></select></div>
 <div class="row">
