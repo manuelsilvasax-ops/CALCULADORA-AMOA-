@@ -1,0 +1,1132 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Calculadora horas AMOA</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;700&family=Spectral:wght@500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: sereno e preciso, um instrumento de trabalho da direção pedagógica.
+   IDEA: a folha de serviço docente e o calendário escolar de parede, de setembro a agosto.
+   PICTURE: a barra da semana e o banco anual em grande; depois o calendário anual pintado à mão.
+   COLOUR and TYPE: branco, vinho de sala de concertos, verde-azulado de apoio, coral de destaque; Spectral + Libre Franklin.
+   LAYOUT: entradas à esquerda, resultado vivo à direita; calendário com painel lateral; banco, atividades, lista. */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#16110f);--panel:light-dark(#f7f3f2,#211a18);--line:light-dark(#e3dad8,#3a2f2c);
+--ink:light-dark(#1d1514,#f3ecea);--mute:light-dark(#6c5e5b,#b5a6a2);
+--wine:light-dark(#7a1f3d,#e0839f);--teal:light-dark(#2f6f73,#79c1c4);--coral:light-dark(#d9573a,#ff8a6b);--grey:light-dark(#c9bdba,#55473f);
+--fer:#ffd60a;--ferline:#d4a800;--hol:light-dark(#5b5150,#8e8280);--wk:light-dark(#efe9e8,#2a2220);
+--warn:light-dark(#fff2e6,#3a2416);--warnline:light-dark(#e9a36b,#a3602e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Libre Franklin",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.alt{background:var(--panel);border-block:1px solid var(--line)}
+h1,h2,h3{font-family:Spectral,Georgia,serif;font-weight:600;line-height:1.08;text-wrap:balance;margin:0}
+h1{font-size:clamp(30px,4vw,44px)}h2{font-size:clamp(24px,2.6vw,32px);margin-bottom:6px}h3{font-size:20px;margin:0 0 8px}
+.lede{color:var(--mute);max-width:70ch;margin:8px 0 0}
+header.band{border-bottom:1px solid var(--line);padding-bottom:20px}
+.grid{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(20px,3vw,40px);align-items:start}
+.calgrid{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:clamp(20px,3vw,36px);align-items:start;margin-top:18px}
+@media(max-width:900px){.grid,.calgrid{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:clamp(16px,2vw,24px)}
+.alt .card{background:var(--bg)}
+label{display:block;font-weight:500;font-size:14px;margin:0 0 4px}
+.f{margin-bottom:14px}.row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+input,select{font:inherit;font-size:16px;width:100%;min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--ink)}
+input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+.chk{display:flex;gap:10px;align-items:flex-start;font-weight:400;font-size:15px;margin-bottom:10px;cursor:pointer}
+.chk input{width:22px;min-height:22px;height:22px;margin:1px 0 0;flex:none;accent-color:var(--wine)}
+.hint{font-size:13px;color:var(--mute);margin-top:3px}
+button{font:inherit;font-size:15px;font-weight:600;min-height:44px;padding:8px 16px;border-radius:9px;border:1px solid var(--wine);background:var(--wine);color:var(--bg);cursor:pointer}
+button.ghost{background:transparent;color:var(--wine)}button.sm{min-height:36px;padding:4px 10px;font-size:14px}
+.big{font-family:Spectral,Georgia,serif;font-size:clamp(44px,7vw,72px);line-height:1;color:var(--wine);white-space:nowrap}
+.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:18px 0}
+@media(max-width:600px){.kpis{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.kpi{border-top:3px solid var(--k,var(--line));padding-top:8px}.kpi b{display:block;font-size:24px;font-weight:600;white-space:nowrap}.kpi span{font-size:13px;color:var(--mute)}
+.bar{display:flex;height:46px;border-radius:9px;overflow:hidden;margin:10px 0 6px;background:var(--line)}
+.bar div{height:100%;transition:width .4s ease}
+@media(prefers-reduced-motion:reduce){.bar div{transition:none}}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px}.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;padding:8px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;font-size:13px;color:var(--mute)}
+td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+tr.tot td{font-weight:700;border-bottom:0}
+.warns p{margin:0 0 8px;padding:10px 12px;border-left:4px solid var(--warnline);background:var(--warn);border-radius:6px;font-size:14px}
+.ok{color:var(--teal);font-size:14px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,3vw,40px)}
+@media(max-width:900px){.two{grid-template-columns:minmax(0,1fr)}}
+.empty{color:var(--mute);font-size:14px;padding:12px 0}
+.note{font-size:13px;color:var(--mute);margin-top:10px}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;align-items:center}
+/* pincéis e calendário */
+.brushes{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;position:sticky;top:0;z-index:2;background:var(--panel);padding:10px 0}
+.br{display:inline-flex;align-items:center;gap:8px;background:var(--bg);color:var(--ink);border:1px solid var(--line);font-weight:500;min-height:40px;padding:6px 12px}
+.br i{width:14px;height:14px;border-radius:4px;background:var(--c);flex:none;border:1px solid rgba(0,0,0,.12)}
+.br[aria-pressed=true]{border:2px solid var(--ink);font-weight:700}
+.months{display:grid;grid-template-columns:repeat(auto-fill,minmax(235px,1fr));gap:14px}
+.mon{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px}
+.mon h4{margin:0 0 6px;font-size:15px;font-weight:600;display:flex;justify-content:space-between}.mon h4 span{font-weight:400;color:var(--mute);font-size:12px}
+.wd,.days7{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}
+.wd span{font-size:11px;color:var(--mute);text-align:center}
+.dd{min-height:30px;padding:0;border-radius:6px;font-size:13px;font-weight:500;border:1px solid transparent;background:transparent;color:var(--ink);font-variant-numeric:tabular-nums}
+.dd.L{background:var(--panel);border-color:var(--line)}
+.dd.W{color:var(--mute);background:var(--wk);cursor:default}
+.dd.W6{color:var(--mute);background:var(--wk)}
+#ferMonths .dd.W6{cursor:default}
+.dd.P{background:var(--c);color:#fff}
+.dd.F{background:var(--fer);color:#1d1514;border-color:var(--ferline);font-weight:700}
+.dd.H{background:repeating-linear-gradient(135deg,var(--grey) 0 2px,var(--bg) 2px 6px);color:var(--ink);border:1.5px solid var(--hol);font-weight:700}
+.dd.PF{background:var(--fer);color:#1d1514;font-weight:700;box-shadow:inset 0 0 0 3px var(--c)}
+.dd:not(.W):hover{outline:2px solid var(--ink);outline-offset:-1px}
+.dd.last{box-shadow:0 0 0 2px var(--teal) inset}
+.counts{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;margin:4px 0 12px}
+.counts b{font-variant-numeric:tabular-nums}
+.prow{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.prow .sw{width:18px;height:18px;border-radius:5px;background:var(--c)}
+.prow .rng{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:8px;align-items:end}
+.prow .meta{grid-column:1/-1;font-size:13px;color:var(--mute);display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.fp{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line);font-size:14px}
+.fp .sw{width:14px;height:14px;border-radius:4px;background:var(--fer)}.fp b{font-variant-numeric:tabular-nums;white-space:nowrap}
+.modal{position:fixed;inset:0;z-index:50;background:rgba(20,12,10,.55);display:flex;align-items:flex-start;justify-content:center;padding:max(2vh,10px) max(2vw,8px);overflow:auto}
+.modal[hidden]{display:none}
+.mbox{background:var(--panel);border-radius:16px;width:min(1200px,100%);padding:clamp(14px,2vw,24px);box-shadow:0 20px 60px rgba(0,0,0,.35)}
+.mhead{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;align-items:flex-start;margin-bottom:14px;position:sticky;top:calc(-1 * max(2vh,10px));background:var(--panel);padding:6px 0;z-index:1}
+.mcount{background:var(--fer);color:#1d1514;border-radius:10px;padding:8px 14px;font-size:15px;white-space:nowrap}.mcount b{font-size:22px}
+.mfoot{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:14px}
+#ferMonths .dd:not(.W):not(.H){cursor:pointer}
+.drop{border:2px dashed var(--line);border-radius:12px;padding:12px;margin-bottom:14px;background:var(--bg)}
+.drop.over{border-color:var(--teal);background:light-dark(#eef6f6,#16282a)}
+.drop input[type=file]{min-height:auto;padding:8px;border:0;background:transparent}
+.hor{border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:14px;background:var(--bg)}
+.hor table{font-size:14px}.hor th,.hor td{padding:5px 6px}
+.xb{border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:14px;background:var(--bg)}
+.xrow{display:grid;grid-template-columns:6em minmax(0,1fr) auto;gap:8px;align-items:end;padding:10px 0;border-bottom:1px solid var(--line)}
+.xrow .xd{grid-column:1/-1}
+body.prof .band{display:none}body.prof header.band,body.prof #usoBand{display:block}body.prof #bancoCol{display:none}body.prof #usoBand .two{grid-template-columns:minmax(0,1fr);max-width:760px;margin:0 auto}
+.tag{display:inline-block;font-size:12px;font-weight:600;padding:1px 8px;border-radius:999px;background:light-dark(#e6f2f2,#1c3434);color:var(--teal);margin-left:6px;vertical-align:1px}
+.ups{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+@media(max-width:900px){.ups{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:520px){.ups{grid-template-columns:minmax(0,1fr)}}
+.up{border:2px dashed var(--line);border-radius:12px;padding:12px;background:var(--panel)}.up.over{border-color:var(--teal)}
+.up b{display:block;font-size:14px}.up .pc{font-family:Spectral,Georgia,serif;font-size:28px;color:var(--c);line-height:1.1}
+.up input[type=file]{min-height:auto;padding:6px 0;border:0;background:transparent;font-size:13px}
+.tsT input,.tsT select{min-height:36px;padding:4px 6px;font-size:14px}
+.tsT td{padding:6px 4px}
+.week{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+.week input{text-align:center;padding:8px 4px}
+.srow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 10px;align-items:end;padding:12px 0;border-top:1px solid var(--line)}
+.srow .d{grid-column:span 2}
+.srow .info{font-size:15px;font-weight:600;padding-bottom:6px;white-space:nowrap;text-align:right}.srow .info small{display:block;white-space:normal;color:var(--mute);font-size:13px;font-weight:400}
+.srow.bad input{border-color:var(--coral)}
+.days{font-size:13px;color:var(--mute);margin-top:2px}.days div{white-space:normal}
+pre,.scroll{overflow-x:auto}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}.week{grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}}
+#auth .mbox{width:min(440px,100%);margin-top:8vh}
+.userbar{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:flex-end;font-size:14px;color:var(--mute);margin-bottom:8px}
+textarea{font:inherit;font-size:14px;width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--ink)}
+</style>
+<script src="/vendor/supabase.min.js"></script>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<div id="auth" class="modal" role="dialog" aria-modal="true" aria-labelledby="authT">
+<div class="mbox">
+<h2 id="authT" style="font-size:26px">Calculadora AMOA · Direção</h2>
+<p class="hint" style="margin:6px 0 14px">Entre com a sua conta da direção. Os dados ficam guardados na base de dados da AMOA e aparecem em qualquer computador.</p>
+<form id="authForm">
+<div class="f"><label for="authEmail">Email</label><input id="authEmail" type="email" autocomplete="email" required></div>
+<div class="f"><label for="authPass">Palavra-passe</label><input id="authPass" type="password" autocomplete="current-password" minlength="8" required><div class="hint">Mínimo de 8 caracteres.</div></div>
+<div class="acts"><button type="submit" id="authIn">Entrar</button><button type="button" class="ghost" id="authUp">Criar conta</button></div>
+<div class="acts"><button type="button" class="ghost sm" id="authReset">Esqueci-me da palavra-passe</button><button type="button" class="ghost sm" id="authOut" hidden>Sair desta conta</button></div>
+</form>
+<div id="authMsg" role="status" style="margin-top:12px;font-size:14px;font-weight:600"></div>
+<p class="hint" style="margin-top:16px;border-top:1px solid var(--line);padding-top:12px">Professores: registem as atividades em <a href="/registo">registo de atividades</a>; não precisam de conta.</p>
+</div>
+</div>
+<header class="band"><div class="wrap">
+<div class="userbar"><span id="who"></span><button type="button" class="ghost sm" id="logout" hidden>Sair</button></div>
+<h1 id="h1">Horas letivas e não letivas: calculadora AMOA</h1>
+<div id="cloud" class="hint" role="status" style="font-weight:600;margin-top:6px"></div>
+<p class="lede">Horário completo, incompleto ou parcial, segundo o CCT CNEF/FENPROF (BTE n.º 41, 8 nov. 2026). A componente não letiva de estabelecimento não é presencial: passa para um banco de horas anual, a que se somam as horas dos dias de paragem letiva do ano letivo (setembro a agosto).</p>
+</div></header>
+
+<section class="band"><div class="wrap grid">
+<form class="card" id="frm" autocomplete="off">
+<div class="drop" id="drop">
+<label for="pdf" style="font-weight:600">Importar horário do MuSA (PDF)</label>
+<input type="file" id="pdf" accept="application/pdf,.pdf" multiple>
+<div class="hint">Arraste para aqui um ou vários PDFs. O ficheiro é lido neste navegador e não é enviado para lado nenhum. Só contam as aulas de 45 minutos; alunos assinalados com * (temporários, pagos à parte) não contam.</div>
+<div id="pdfMsg" role="status" class="hint" style="font-weight:600"></div>
+</div>
+<div id="horario"></div>
+<div class="row">
+<div class="f"><label for="nome">Professor</label><input id="nome" placeholder="Nome do professor"></div>
+<div class="f"><label for="ano">Ano letivo</label><select id="ano"></select></div>
+</div>
+<div class="f"><label for="ref">Nível de ensino</label>
+<select id="ref"><option value="22">2.º/3.º ciclo, secundário, ensino especial (22h)</option><option value="25">Pré-escolar e 1.º ciclo (25h)</option></select></div>
+<div class="row">
+<div class="f"><label for="letivas">Horas letivas contratadas</label><input id="letivas" type="number" min="1" max="33" step="0.5" inputmode="decimal"><div class="hint" id="tipo"></div></div>
+<div class="f"><label for="blocos">N.º de blocos semanais</label><input id="blocos" type="number" min="0" step="1" inputmode="numeric"><div class="hint" id="blocosHint"></div></div>
+</div>
+<div class="xb">
+<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><b style="font-size:14px">Blocos adicionais (fora do horário)</b><button type="button" class="ghost sm" id="xAdd">Adicionar blocos</button></div>
+<div class="hint">Blocos que não constam do horário MuSA. Somam-se aos blocos semanais; se indicar o dia, as horas entram nesse dia da semana.</div>
+<div id="xList"></div>
+<div class="hint" id="xTot" style="font-weight:600"></div>
+</div>
+<label class="chk"><input type="checkbox" id="auto"><span>Calcular os blocos automaticamente (regra de três simples)<br><span class="hint">Blocos = horas letivas × blocos do horário completo ÷ horas do horário completo.</span></span></label>
+<div class="row">
+<div class="f" id="bcWrap"><label for="bc">Blocos do horário completo</label><input id="bc" type="number" min="1" step="1" inputmode="numeric"></div>
+<div class="f"><label for="dur">Duração do bloco (min)</label><input id="dur" type="number" min="1" step="5" inputmode="numeric"></div>
+</div>
+<label class="chk"><input type="checkbox" id="cargo"><span>Direção de turma ou cargo de coordenação<br><span class="hint">Art. 17.º, n.º 4: 1h semanal de estabelecimento fica afeta ao cargo e não vai para o banco.</span></span></label>
+<div class="f"><label for="tabSal">Tabela salarial</label><select id="tabSal"><option value="2025">Em vigor em setembro de 2025 (art. 63.º, n.º 1, al. b) · BTE 31/2024</option><option value="2026">Novo CCT · a partir de 1 set. 2026 (BTE 41/2026)</option></select><div class="hint">A AMOA aplica as tabelas de 2025 e, em troca, mais 4 dias de férias.</div></div>
+<div class="row">
+<div class="f"><label for="nivel">Nível de vencimento</label><select id="nivel"></select></div>
+<div class="f"><label for="rm">Retribuição mensal (22h)</label><input id="rm" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0,00"><div class="hint" id="rmHint">€</div></div>
+</div>
+<label class="chk"><input type="checkbox" id="nivelAuto"><span>Nível automático pelo tempo de serviço<br><span class="hint" id="nivelAutoHint">Anos completos de serviço do quadro "Tempo de serviço" (Anexo III). Escolha qualquer nível da tabela certa (A, B, K ou P) para a calculadora usar essa tabela.</span></span></label>
+<label class="chk"><input type="checkbox" id="artistico"><span>Ensino artístico especializado<br><span class="hint">Não se aplica o limite de 24 tempos semanais (art. 17.º, n.º 9).</span></span></label>
+</form>
+
+<div aria-live="polite">
+<div style="font-size:14px;color:var(--mute)" id="bigLbl">Banco de horas anual disponível</div>
+<div class="big" id="bigTotal">0h00</div>
+<div class="hint" id="bigSub"></div>
+<div class="kpis">
+<div class="kpi" style="--k:var(--wine)"><b id="kLec">0h00</b><span>aulas lecionadas / semana</span></div>
+<div class="kpi" style="--k:var(--teal)"><b id="kInd">0h00</b><span>trabalho individual / semana</span></div>
+<div class="kpi" style="--k:var(--coral)"><b id="kEst">0h00</b><span>estabelecimento para o banco / semana</span></div>
+</div>
+<div style="font-weight:600;font-size:15px" id="barTitle">Semana de trabalho</div>
+<div class="bar" id="bar" role="img" aria-label="Distribuição semanal"></div>
+<div class="legend" id="legend"></div>
+<div class="scroll" style="margin-top:16px"><table id="tSem"></table></div>
+<div id="pay" style="margin-top:16px"></div>
+<div class="warns" id="warns" style="margin-top:14px"></div>
+</div>
+</div></section>
+
+<section class="band alt" id="calendario"><div class="wrap">
+<h2 id="calTitle">Calendário do ano letivo</h2>
+<p class="lede">Escolha um pincel e clique nos dias. Para marcar vários dias seguidos, clique no primeiro e depois, com Shift, no último; ou use as datas "de/até" de cada paragem. Clicar de novo num dia com o mesmo pincel desmarca-o. As férias do professor, marcadas no botão Abrir calendário de férias, aparecem a amarelo, com contorno da cor da paragem quando calham numa paragem. Os feriados nacionais são preenchidos automaticamente; o calendário de paragens é de exemplo: ajuste-o ao da AMOA.</p>
+<div class="brushes" id="brushes" role="toolbar" aria-label="Pincel"></div>
+<div class="counts" id="counts"></div>
+<div class="calgrid">
+<div class="months" id="months"></div>
+<div>
+<div class="card">
+<h3>Paragens letivas</h3>
+<p class="hint" style="margin-top:0">Dias em que o professor está ao serviço sem horário presencial: as horas desses dias entram no banco. As paragens são da escola; valem para todos os professores.</p>
+<div id="parList"></div>
+<div class="acts"><button type="button" class="ghost sm" id="addPar">Nova paragem</button></div>
+<div class="row" style="margin-top:14px">
+<div class="f"><label for="pct">% do dia creditada no banco</label><input id="pct" type="number" min="0" max="100" step="5" inputmode="numeric"><div class="hint">100% = o dia inteiro</div></div>
+<div class="f"><label for="semanas">Semanas letivas</label><input id="semanas" type="number" min="0" step="0.1" inputmode="decimal"><div class="hint" id="semHint"></div></div>
+</div>
+</div>
+<div class="card" style="margin-top:14px">
+<h3>Horas de trabalho por dia da semana</h3>
+<p class="hint" style="margin-top:0">Horas que o professor trabalha em cada dia (com horário MuSA: horas efetivas de aula). Numa paragem, cada dia vale as horas do seu dia da semana; um dia com 0 horas não soma nada. Vazio = período semanal ÷ 5.</p>
+<div class="week" id="week"></div>
+<div class="hint" id="weekSum" style="margin-top:8px"></div>
+</div>
+<div class="card" style="margin-top:14px">
+<h3>Férias do professor</h3>
+<div class="row">
+<div class="f"><label for="ferBase">Dias úteis de férias</label><input id="ferBase" type="number" min="0" step="1" inputmode="numeric"><div class="hint">Mínimo de 22 (art. 26.º, n.º 3)</div></div>
+<div class="f"><label>Direito total</label><div class="big" style="font-size:36px" id="ferTot">26</div></div>
+</div>
+<label class="chk"><input type="checkbox" id="fer4"><span>+4 dias (art. 63.º, n.º 1, al. b) do novo CCT)</span></label>
+<label class="chk"><input type="checkbox" id="fer2"><span>+2 dias (art. 26.º, n.º 4: idade e avaliação de desempenho)</span></label>
+<button type="button" id="ferOpen" style="width:100%;margin-top:4px;background:var(--fer);border-color:var(--ferline);color:#1d1514">Abrir calendário de férias</button>
+<div class="hint" id="ferInfo" style="margin-top:8px"></div>
+<div id="ferList" style="margin-top:6px"></div>
+</div>
+</div>
+</div>
+</div></section>
+
+<section class="band" id="usoBand"><div class="wrap two">
+<div id="bancoCol">
+<h2>Banco anual</h2>
+<p class="lede" style="margin-bottom:14px">Estabelecimento semanal vezes as semanas letivas (dias letivos ÷ 5), mais as horas de cada dia de paragem letiva conforme o dia da semana. Dias de férias e feriados não contam.</p>
+<div class="scroll"><table id="tAno"></table></div>
+</div>
+<div>
+<h2 id="usoTitle">Utilização do banco</h2>
+<div class="card" id="pendBox" style="margin:12px 0">
+<div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center"><b style="font-size:15px">Atividades enviadas pelos professores</b><button type="button" class="ghost sm" id="pendReload">Atualizar</button></div>
+<div class="hint">Os professores registam as atividades na página <a href="/registo" target="_blank" rel="noopener">Registo de atividades</a> (sem conta) e enviam-nas para aqui. Ao validar, entram na ficha do professor com o mesmo nome.</div>
+<div class="acts"><code style="font-size:13px;overflow-wrap:anywhere" id="regUrl"></code><button type="button" class="ghost sm" id="copyApp">Copiar link para os professores</button></div>
+<div class="hint" id="pendEstado" role="status" style="font-weight:600;margin-top:6px"></div>
+<div id="pendList"></div>
+</div>
+<div class="card" id="gfBox" hidden style="margin:12px 0">
+<b style="font-size:15px">Atividades do formulário Google</b>
+<div class="hint">Os professores preenchem o Google Forms; as respostas ficam na folha Google Sheets do formulário. Carregue em Verificar para ver as novas e validá-las: entram na ficha do professor com o mesmo nome completo.</div>
+<div class="f" style="margin:10px 0 0"><label for="gfSheet">Link da folha de respostas (Google Sheets)</label><input id="gfSheet" placeholder="https://docs.google.com/spreadsheets/d/…"></div>
+<div class="acts"><button type="button" id="gfBtn">Verificar novas atividades</button><span class="hint" id="gfEstado" role="status"></span></div>
+<div id="gfList"></div>
+</div>
+<div class="card" id="impBox" style="margin:12px 0">
+<b style="font-size:15px">Mensagens antigas (WhatsApp ou email)</b>
+<div class="hint">Para mensagens enviadas com a versão anterior da aplicação. Os professores registam as atividades na aplicação aplicação de registo e enviavam a mensagem por WhatsApp ou email. Cole aqui uma ou várias mensagens: cada atividade entra na ficha do professor com o mesmo nome.</div>
+<div class="f" style="margin:12px 0 0"><label for="impTxt">Mensagens dos professores</label><textarea id="impTxt" rows="4" style="font:inherit;font-size:15px;width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--ink)" placeholder="Cole aqui as mensagens que começam por «Registo de atividades AMOA»"></textarea></div>
+<div class="acts"><button type="button" id="impBtn">Importar atividades</button></div>
+<div id="impRes" role="status" class="hint" style="margin-top:8px"></div>
+</div>
+<div class="card" id="linkBox" hidden style="margin:12px 0">
+<b style="font-size:15px">Link para os professores registarem atividades</b>
+<div class="hint">Abre diretamente o quadro das atividades. Cada professor entra com a sua conta Claude (convidado por email, nível Contributor) e só vê as suas atividades. As que registar aparecem aqui, na ficha dele.</div>
+<div class="acts"><code style="font-size:13px;overflow-wrap:anywhere">https://claude.ai/artifact/AHpkvDMUxXe679tipr5VmT#atividades</code><button type="button" class="ghost sm" id="copyLink">Copiar link</button></div>
+<div class="f" style="margin-top:12px;margin-bottom:0"><label for="uidSel">Conta deste professor no link</label><select id="uidSel"></select><div class="hint" id="uidHint"></div></div>
+</div>
+<div class="card" id="profBox" hidden style="margin:12px 0">
+<div id="profWho" style="font-weight:600"></div>
+<div class="f" style="margin:10px 0 0"><label for="profNome">O seu nome (como no horário MuSA)</label><input id="profNome" placeholder="Ex.: Sérgio Tavares"></div>
+<div class="hint" id="profStat" role="status" style="margin-top:6px"></div>
+</div>
+<p class="lede" id="usoLede">Atividades externas: concertos, captação de alunos, apresentações, audições. Cada atividade pode ter vários dias e vários períodos no mesmo dia (manhã, tarde, noite).</p>
+<div class="card" style="margin-top:14px">
+<div class="f"><label for="aDesc" id="aDescLbl">Nova atividade</label><input id="aDesc" placeholder="Ex.: Concerto de Natal"></div>
+<div id="sess"></div>
+<div class="acts"><button type="button" class="ghost sm" id="addSess">Adicionar período</button><button type="button" class="ghost sm" id="nextDay">Adicionar dia seguinte</button></div>
+<div class="hint" id="sessTot" style="margin-top:10px"></div>
+<div class="acts"><button type="button" id="addAct">Registar atividade</button><button type="button" class="ghost" id="cancelAct" hidden>Cancelar edição</button></div>
+</div>
+<div class="scroll" style="margin-top:14px"><table class="stack" id="tAct"></table></div>
+<div class="acts"><button type="button" class="ghost sm" id="csvAct">Copiar registo de atividades (CSV)</button></div>
+</div>
+</div></section>
+
+<section class="band" id="tsBand"><div class="wrap">
+<h2>Tempo de serviço</h2>
+<p class="lede">Declarações de tempo de serviço do professor, de 1999/2000 a 2025/2026. Os PDFs da DGAE são lidos diretamente; as páginas digitalizadas (imagens) acrescentam uma linha para preencher à mão. Faltas injustificadas e licenças sem vencimento são descontadas. Conta-se em dias, com no máximo 22 horas semanais por dia somando todas as escolas; acima disso, as horas a mais não contam (a AMOA e os coeficientes mais altos contam primeiro).</p>
+<div class="row" style="margin-top:14px;max-width:720px">
+<div class="f"><label for="tsContr">Data de contratação na AMOA</label><input id="tsContr" type="date"></div>
+<div class="f" style="display:flex;align-items:flex-end"><label class="chk" style="margin:0 0 10px"><input type="checkbox" id="tsSind"><span>Sindicalizado num sindicato outorgante do CCT</span></label></div>
+</div>
+<div class="hint" id="tsRegime" style="max-width:820px;margin-bottom:14px"></div>
+<div class="ups" id="tsUps"></div>
+<div id="tsMsg" role="status" class="hint" style="font-weight:600;margin-top:8px"></div>
+<div class="acts"><button type="button" class="ghost sm" id="tsAdd">Adicionar declaração à mão</button></div>
+<div class="scroll" style="margin-top:12px"><table id="tsTab" class="tsT"></table></div>
+<div class="two" style="margin-top:22px">
+<div><h3>Resumo por ano letivo</h3><div class="scroll"><table id="tsRes"></table></div></div>
+<div><div style="font-size:14px;color:var(--mute)">Tempo de serviço contabilizado</div><div class="big" id="tsBig">0 dias</div><div class="hint" id="tsBigSub"></div>
+<details style="margin-top:14px"><summary>Regras de contagem do CCT</summary><div class="scroll"><table style="margin-top:8px"><thead><tr><th>Contratação</th><th>Regra geral</th><th>Sindicalizados</th><th>Fonte</th></tr></thead><tbody>
+<tr><td>Até 31/08/2017</td><td>100%</td><td>100%</td><td class="hint">CCT AEEP/FNE, BTE 29/2015</td></tr>
+<tr><td>A partir de 01/09/2017</td><td>50%</td><td>50%</td><td class="hint">CCT CNEF/FNE, BTE 31/2017, art. 8.º, n.º 8</td></tr>
+<tr><td>A partir de 01/09/2022</td><td>50%</td><td>70%</td><td class="hint">CCT CNEF/FNE, BTE 17/2022, art. 8.º, n.º 8</td></tr>
+<tr><td>A partir de 01/09/2026</td><td>50%</td><td>100%</td><td class="hint">BTE 41/2026 (FNE art. 8.º, n.º 8; FENPROF art. 8.º, n.º 7)</td></tr>
+</tbody></table></div><p class="hint">Serviço na AMOA ou na mesma entidade patronal conta sempre 100%. A regra aplica-se salvo acordo em contrário no contrato individual; a alteração de 2017 não reduz retroativamente tempo já reconhecido.</p></details>
+</div></div>
+</div></section>
+
+<section class="band alt"><div class="wrap">
+<h2>Lista de professores</h2>
+<p class="lede">Guarde o cálculo de cada professor. Carregar volta a pôr os dados na calculadora para editar. O calendário de paragens e feriados é comum; as férias, o horário semanal e as atividades são de cada professor.</p>
+<div class="acts"><button type="button" id="save">Guardar professor na lista</button><button type="button" class="ghost" id="novo">Novo professor</button><button type="button" class="ghost" id="csv">Copiar tabela (CSV para Excel)</button><button type="button" class="ghost" id="expAll">Copiar cópia de segurança</button><button type="button" class="ghost" id="impAllOpen">Importar dados</button><span class="ok" id="msg" role="status"></span></div>
+<div class="scroll" style="margin-top:14px"><table class="stack" id="tLista"></table></div>
+<div id="impAllBox" hidden class="card" style="margin-top:14px">
+<label for="impAllTxt">Cole aqui os dados copiados no claude.ai (botão "Copiar todos os dados") ou uma cópia de segurança</label>
+<textarea id="impAllTxt" rows="5" placeholder='{"tipo":"amoa-backup",...}'></textarea>
+<div class="hint">Atenção: substitui a lista de professores, o calendário e o professor aberto pelos dados colados.</div>
+<div class="acts"><button type="button" id="impAllBtn">Importar e substituir</button><button type="button" class="ghost" id="impAllCancel">Cancelar</button><span class="hint" id="impAllMsg" role="status"></span></div>
+</div>
+<details class="card" style="margin-top:14px" id="dirBox"><summary style="cursor:pointer;font-weight:600">Acesso da direção</summary>
+<p class="hint">Contas com estes emails veem e alteram todos os dados da calculadora. A pessoa cria a conta com o mesmo email no ecrã de entrada.</p>
+<div id="dirList"></div>
+<div class="acts"><input id="dirEmail" type="email" placeholder="email@exemplo.pt" style="max-width:320px" aria-label="Email a acrescentar"><button type="button" class="sm" id="dirAdd">Acrescentar</button><span class="hint" id="dirMsg" role="status"></span></div>
+</details>
+<p class="note">Os dados ficam guardados na base de dados da AMOA (Supabase) e também neste navegador. Esta calculadora aplica uma leitura do texto do CCT e não substitui um parecer jurídico.</p>
+</div></section>
+
+<div id="ferModal" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="fmTitle">
+<div class="mbox">
+<div class="mhead">
+<div><h2 id="fmTitle" style="font-size:26px">Férias</h2><div class="hint" style="margin-top:4px">Clique num dia para o marcar como férias; clique de novo para desmarcar. Fins de semana e feriados não contam.</div></div>
+<div class="mcount" id="fmCount"></div>
+</div>
+<div class="months" id="ferMonths"></div>
+<div class="mfoot"><button type="button" class="ghost sm" id="ferSug">Sugerir (últimos dias úteis de agosto)</button><button type="button" class="ghost sm" id="ferClr">Limpar férias</button><span style="flex:1"></span><button type="button" id="ferClose">Concluído</button></div>
+</div>
+</div>
+<script>
+{
+const $=id=>document.getElementById(id);
+const KEY='amoa-horas-v2';
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=m=>{if(!isFinite(m))m=0;const s=m<0?'−':'';let t=Math.round(Math.abs(m));return s+Math.floor(t/60)+'h'+String(t%60).padStart(2,'0')};
+const dec=m=>((m/60)||0).toLocaleString('pt-PT',{maximumFractionDigits:2});
+const nf=(n,d=2)=>Number(n).toLocaleString('pt-PT',{maximumFractionDigits:d});
+const num=v=>{const n=parseFloat(String(v).replace(',','.'));return isFinite(n)?n:0};
+const blankStr=v=>v===''||v==null;
+
+// ---- datas ----
+const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const pd=s=>new Date(s+'T12:00');
+const hoje=()=>iso(new Date());
+const addDia=(s,n)=>{const d=pd(s);d.setDate(d.getDate()+n);return iso(d)};
+const dataPT=s=>{const d=pd(s);return isNaN(d)?'—':d.toLocaleDateString('pt-PT',{weekday:'short',day:'2-digit',month:'2-digit',year:'numeric'})};
+const curY=()=>{const d=new Date();return d.getMonth()>=8?d.getFullYear():d.getFullYear()-1};
+function pascoa(Y){const a=Y%19,b=Math.floor(Y/100),c=Y%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451),mo=Math.floor((h+l-7*m+114)/31),da=((h+l-7*m+114)%31)+1;return new Date(Y,mo-1,da,12)}
+const rel=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return iso(x)};
+function anoDias(Y){const out=[];const d=new Date(Y,8,1,12),end=new Date(Y+1,7,31,12);while(d<=end){out.push(iso(d));d.setDate(d.getDate()+1)}return out}
+const isWk=s=>{const w=pd(s).getDay();return w===0||w===6};
+const isSun=s=>pd(s).getDay()===0,isSat=s=>pd(s).getDay()===6;
+const COLORS=['#2f6f73','#d9573a','#7b5ea7','#b07d12','#3f7cc4','#4f8a3a','#b0476e','#5f6b7a','#9a5b2f','#1f8a8a'];
+
+// ---- calendário comum (paragens e feriados) por ano letivo ----
+function seedAno(Y){
+  const E=pascoa(Y+1),cal={},par=[];
+  const H=[[`${Y}-10-05`,'Implantação da República'],[`${Y}-11-01`,'Todos os Santos'],[`${Y}-12-01`,'Restauração da Independência'],[`${Y}-12-08`,'Imaculada Conceição'],[`${Y}-12-25`,'Natal'],[`${Y+1}-01-01`,'Ano Novo'],[rel(E,-2),'Sexta-feira Santa'],[`${Y+1}-04-25`,'Dia da Liberdade'],[`${Y+1}-05-01`,'Dia do Trabalhador'],[rel(E,60),'Corpo de Deus'],[`${Y+1}-06-10`,'Dia de Portugal'],[`${Y+1}-08-15`,'Assunção de Nossa Senhora']];
+  H.forEach(([d,n])=>{if(!isSun(d))cal[d]={t:'H',n}});
+  const ex=[['Início do ano letivo',`${Y}-09-01`,`${Y}-09-11`],['Natal',`${Y}-12-21`,`${Y+1}-01-02`],['Paragem intersemestral','',''],['Carnaval',rel(E,-48),rel(E,-46)],['Páscoa',rel(E,-6),rel(E,1)],['Final do ano letivo',`${Y+1}-07-01`,`${Y+1}-07-31`]];
+  ex.forEach(([nome,de,ate],i)=>{const id=i+1;par.push({id,nome,de,ate,c:COLORS[i%COLORS.length]});if(de&&ate)markRange(cal,de,ate,id)});
+  return{cal,par,next:ex.length+1};
+}
+function markRange(cal,de,ate,id){if(!de||!ate)return 0;let a=de<=ate?de:ate,b=de<=ate?ate:de,n=0;for(let d=a;d<=b;d=addDia(d,1)){if(isSun(d)||cal[d]?.t==='H')continue;cal[d]={t:'P',p:id};n++}return n}
+
+const blank=()=>({nome:'',ref:22,letivas:22,blocos:29,auto:true,bc:29,dur:45,cargo:false,artistico:false,semanas:'',pct:100,semana:['','','','','',''],ferBase:22,fer4:true,fer2:false,fer:{},extra:[],nivelAuto:true,acts:[]});
+let S=blank(),L=[],editIdx=-1,G={Y:curY(),anos:{}};
+try{
+  const d=JSON.parse(localStorage.getItem(KEY)||'null');
+  if(d){S=Object.assign(blank(),d.S||{});L=d.L||[];editIdx=d.editIdx??-1;G=Object.assign(G,d.G||{})}
+  else{const o=JSON.parse(localStorage.getItem('amoa-horas-v1')||'null');if(o){const strip=x=>{const y=Object.assign(blank(),x);delete y.par;delete y.hpd;y.semanas='';return y};S=strip(o.S||{});L=(o.L||[]).map(strip);editIdx=o.editIdx??-1}}
+}catch(e){}
+const A=()=>(G.anos[G.Y]=G.anos[G.Y]||seedAno(G.Y));
+let PROF=false,DBX=null,UID=null,REM={},PN={},USR=null,profRef=null,wchain=Promise.resolve(),profData={};
+const mkid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const persist=()=>{if(PROF)return;try{localStorage.setItem(KEY,JSON.stringify({S,L,editIdx,G}))}catch(e){}try{scheduleSync()}catch(e){}};
+const ferDir=s=>num(s.ferBase)+(s.fer4?4:0)+(s.fer2?2:0);
+function sugFerias(s,Y){const a=A(),out=[];let d=`${Y+1}-08-31`;const lim=`${Y}-09-01`;while(out.length<ferDir(s)&&d>=lim){if(!isWk(d)&&a.cal[d]?.t!=='H')out.push(d);d=addDia(d,-1)}return out.sort()}
+// agrupa os dias de férias em períodos: dias úteis seguidos (fins de semana e feriados no meio não partem o período)
+function ferPeriodos(s){const a=A(),ds=[...ferSet(s)].sort(),out=[];
+  const nextUtil=d=>{let k=addDia(d,1);while(isWk(k)||a.cal[k]?.t==='H')k=addDia(k,1);return k};
+  ds.forEach(d=>{const l=out[out.length-1];if(l&&nextUtil(l.ate)===d){l.ate=d;l.dias.push(d)}else out.push({de:d,ate:d,dias:[d]})});return out}
+const ferSet=s=>{if(!s.fer)s.fer={};if(!s.fer[G.Y])s.fer[G.Y]=sugFerias(s,G.Y);return new Set(s.fer[G.Y])};
+
+// ---- atividades ----
+const hm=t=>{const m=/^(\d{1,2}):(\d{2})/.exec(t||'');return m?(+m[1])*60+(+m[2]):NaN};
+const dur=(e,s)=>{const a=hm(e),b=hm(s);if(isNaN(a)||isNaN(b))return 0;let d=b-a;if(d<0)d+=1440;return d};
+const periodo=e=>{const a=hm(e);return isNaN(a)?'':a<780?'manhã':a<1140?'tarde':'noite'};
+const actMin=a=>a.sess?a.sess.reduce((t,s)=>t+dur(s.ent,s.sai),0):num(a.h)*60;
+const firstDate=a=>a.sess?(a.sess.map(s=>s.data).filter(Boolean).sort()[0]||''):String(a.data||'');
+const byDay=a=>{const g={};(a.sess||[]).forEach(s=>{(g[s.data]=g[s.data]||[]).push(s)});Object.values(g).forEach(l=>l.sort((x,y)=>hm(x.ent)-hm(y.ent)));return g};
+const newSess=()=>({data:hoje(),ent:'09:00',sai:''});
+let D={desc:'',sess:[newSess()],edit:-1};
+const resetDraft=()=>{D={desc:'',sess:[newSess()],edit:-1}};
+
+// ---- cálculo ----
+// Tabelas salariais. AMOA: tabelas em vigor em setembro de 2025 (art. 63.º, n.º 1, al. b) do CCT de 2026),
+// que são as do CCT CNEF/FENPROF publicado no BTE n.º 31/2024, em vigor desde 1 de setembro de 2024.
+const NIVEIS25=[['Tabela A · docentes profissionalizados com grau superior',[['A0',3155],['A1',2750],['A2',2547],['A3',2248],['A4',2104.5],['A5',1915],['A6',1663],['A7',1552.5],['A8',1375]]],
+ ['Tabela B · formadores do ensino profissional',[['B1',1275],['B2',1436],['B3',1628],['B4',1816],['B5',2027.5]]],
+ ['Tabela K · ensino artístico especializado, não licenciados ou não profissionalizados',[['K1',2066.5],['K2',1764.5],['K3',1611],['K4',1515.5],['K5',1330.5],['K6',1261],['K7',1204],['K8',1114]]],
+ ['Tabela P · atividades fora do currículo obrigatório e outros',[['P1',1340.5],['P2',1298.5],['P3',1247.5],['P4',1195.5],['P5',1152.5],['P6',1101],['P7',1071],['P8',1040]]]];
+// Anexo III do CCT (BTE n.º 41/2026), a vigorar a partir de 1 de setembro de 2026
+const NIVEIS26=[['Tabela A · docentes profissionalizados com grau superior',[['A0',3218],['A1',2815],['A2',2610],['A3',2316],['A4',2169],['A5',1972.5],['A6',1729.5],['A7',1622.5],['A8',1475]]],
+ ['Tabela B · formadores do ensino profissional',[['B1',1313],['B2',1479],['B3',1677],['B4',1870.5],['B5',2088.5]]],
+ ['Tabela K · ensino artístico especializado, não licenciados ou não profissionalizados',[['K1',2133],['K2',1821.5],['K3',1663],['K4',1564.5],['K5',1373.5],['K6',1301.5],['K7',1243],['K8',1150]]],
+ ['Tabela P · atividades fora do currículo obrigatório e outros',[['P1',1383.5],['P2',1340.5],['P3',1287.5],['P4',1234.5],['P5',1189.5],['P6',1136.5],['P7',1105.5],['P8',1073.5]]]];
+const TABS={'2025':NIVEIS25,'2026':NIVEIS26};
+let NIVEIS=NIVEIS25,NV={};
+function setTab(t){NIVEIS=TABS[t]||NIVEIS25;NV={};NIVEIS.forEach(([,l])=>l.forEach(([k,v])=>NV[k]=v))}
+setTab('2025');
+// Anexo III: anos completos de serviço a partir dos quais se entra em cada nível
+const ESCALOES={A:[[0,'A8'],[5,'A7'],[10,'A6'],[15,'A5'],[20,'A4'],[26,'A3'],[32,'A2'],[37,'A1'],[40,'A0']],B:[[0,'B1'],[7,'B2'],[14,'B3'],[21,'B4'],[27,'B5']],
+ K:[[0,'K8'],[5,'K7'],[10,'K6'],[15,'K5'],[20,'K4'],[26,'K3'],[32,'K2'],[37,'K1']],P:[[0,'P8'],[5,'P7'],[10,'P6'],[15,'P5'],[20,'P4'],[26,'P3'],[32,'P2'],[37,'P1']]};
+const nivelPorAnos=(L,a)=>{const t=ESCALOES[L]||ESCALOES.A;let n=t[0][1];t.forEach(([m,k])=>{if(a>=m)n=k});return n};
+function nivelAuto(s){if(s.nivelAuto===false||s.nivel==='outro')return null;const ts=s.ts;if(!ts||!ts.decl||!ts.decl.length)return null;
+  const anos=Math.floor(calcTS(s).total/365),L=/^[ABKP]/.test(s.nivel||'')?s.nivel[0]:'A';return{anos,L,nivel:nivelPorAnos(L,anos)}}
+const eur=v=>Number(v||0).toLocaleString('pt-PT',{style:'currency',currency:'EUR'});
+const WD=['Seg','Ter','Qua','Qui','Sex','Sáb'];
+function calc(s){
+  // regra de três: acima das 22h (acumulação de funções) tudo cresce na mesma proporção, até 33h (art. 17.º, n.º 11)
+  const ref=+s.ref,Lh=Math.min(Math.max(num(s.letivas),0),33),r=Lh/ref;
+  const pnt=2100*r,nl=(35-ref)*60*r,ind=nl*.54,estBase=nl-ind;
+  const xt=(s.extra||[]).reduce((t,x)=>t+Math.max(0,num(x.n)),0),bt=num(s.blocos)+xt;
+  const lec=bt*num(s.dur);
+  const is22=ref===22,refMin=is22?1100*r:ref*60*r,maxMin=is22?1320*r:ref*60*r;
+  const desc=is22?Math.min(Math.max(lec-refMin,0),maxMin-refMin):0;
+  const est=Math.max(estBase-desc,0),cargo=s.cargo?Math.min(60,est):0,banco=est-cargo;
+  const interv=Math.max(ref*60*r-lec+desc,0);
+  const sv=(s.semana||[]).slice(0,6);while(sv.length<6)sv.push('');
+  const sem=sv.map((v,i)=>blankStr(v)?(i<5?pnt/5:0):num(v)*60);
+  (s.extra||[]).forEach(x=>{const d=+x.dia;if(d>=1&&d<=6)sem[d-1]+=Math.max(0,num(x.n))*num(s.dur)});
+  const a=A(),fs=ferSet(s),pct=num(s.pct)/100;
+  let dL=0,dF=0,dH=0;const per={};a.par.forEach(p=>per[p.id]={dias:0,cred:0,min:0,sab:0,fer:0});
+  anoDias(G.Y).forEach(d=>{if(isSun(d))return;const c=a.cal[d];
+    if(isSat(d)){ // sábado: só conta se estiver numa paragem e o professor tiver horas ao sábado; não conta se estiver no meio das férias
+      if(c?.t==='P'&&per[c.p]){per[c.p].dias++;per[c.p].sab++;if(fs.has(addDia(d,-1))||fs.has(addDia(d,2)))per[c.p].fer++;else if(sem[5]>0){per[c.p].cred++;per[c.p].min+=sem[5]*pct}}
+      return}
+    if(c?.t==='H'){dH++;return}
+    if(fs.has(d)){dF++;if(c?.t==='P'&&per[c.p]){per[c.p].dias++;per[c.p].fer++}return}
+    if(c?.t==='P'&&per[c.p]){const w=pd(d).getDay()-1;per[c.p].dias++;per[c.p].cred++;per[c.p].min+=sem[w]*pct;return}
+    dL++});
+  const semAuto=dL/5,semanas=blankStr(s.semanas)?semAuto:num(s.semanas);
+  const bEst=banco*semanas,bPar=Object.values(per).reduce((t,p)=>t+p.min,0),total=bEst+bPar;
+  const remA=(!PROF&&s.uid&&REM[s.uid]&&Array.isArray(REM[s.uid].items))?REM[s.uid].items:[];
+  const usado=(s.acts||[]).reduce((t,x)=>t+actMin(x),0)+remA.reduce((t,x)=>t+actMin(x),0);
+  const dP=Object.values(per).reduce((t,p)=>t+p.cred,0);
+  // retribuição: art. 36.º, n.ºs 4 e 5 (Rm/22 por hora letiva acima/abaixo das 22) e art. 37.º (retribuição horária)
+  const na=nivelAuto(s);if(na&&s.nivel!==na.nivel){s.nivel=na.nivel}
+  const rm=num(s.rm)||(NV[s.nivel]||0),vh=rm/22,nDif=Lh-ref,ajuste=vh*nDif,rmTot=rm+ajuste,rh=rm?12*rm/(52*35):0;
+  return{rm,vh,nDif,ajuste,rmTot,rh,xt,bt,ref,Lh,r,pnt,nl,ind,estBase,lec,refMin,maxMin,desc,est,cargo,banco,interv,sem,semSum:sem.reduce((t,x)=>t+x,0),dL,dF,dH,dP,per,semAuto,semanas,bEst,bPar,total,usado,saldo:total-usado,is22,ferDir:ferDir(s)};
+}
+
+// ---- formulário ----
+const F=['nome','ref','letivas','blocos','bc','dur','semanas','pct','ferBase','nivel','rm'];
+function autoBlocos(s){const ref=+s.ref,Lh=Math.min(Math.max(num(s.letivas),0),33),bc=num(s.bc),du=num(s.dur);const exact=Lh*bc/ref;let b=Math.round(exact);const max=ref===22?1320*Lh/ref:Lh*60;if(du>0)while(b>0&&b*du>max+0.01)b--;return{b,exact}}
+function syncAuto(){const on=S.auto;$('blocos').readOnly=on;$('blocos').style.opacity=on?.7:1;$('bcWrap').style.visibility=on?'visible':'hidden';
+  if(on){const a=autoBlocos(S);S.blocos=a.b;$('blocos').value=a.b;$('blocosHint').textContent=`${nf(num(S.letivas))} × ${num(S.bc)} ÷ ${S.ref} = ${nf(a.exact)} → ${a.b} blocos`+(a.b<Math.round(a.exact)?' (arredondado para baixo para não passar o máximo)':'')}
+  else $('blocosHint').textContent=S.horario?'Lido do horário MuSA (só aulas de 45′)':'Introdução manual'}
+function fill(){renderExtra();F.forEach(k=>$(k).value=S[k]??'');['cargo','artistico','auto','fer4','fer2'].forEach(k=>$(k).checked=!!S[k]);$('nivelAuto').checked=S.nivelAuto!==false;$('letivas').max=33;$('ano').value=G.Y;syncAuto();renderWeekInputs()}
+function read(){['nome','ref','letivas','blocos','bc','dur','nivel','rm'].forEach(k=>S[k]=$(k).value);S.ref=+S.ref;['cargo','artistico','auto'].forEach(k=>S[k]=$(k).checked);S.nivelAuto=$('nivelAuto').checked;$('letivas').max=33;syncAuto()}
+function renderWeekInputs(){$('week').innerHTML=WD.map((w,i)=>`<div><label for="w${i}" style="text-align:center">${w}</label><input id="w${i}" data-w="${i}" type="number" min="0" max="24" step="0.25" inputmode="decimal" value="${esc(S.semana?.[i]??'')}"></div>`).join('')}
+function nivelOpts(){$('nivel').innerHTML='<option value="">— escolher —</option>'+NIVEIS.map(([g,l])=>`<optgroup label="${esc(g)}">${l.map(([k,v])=>`<option value="${k}">${k} · ${eur(v)}</option>`).join('')}</optgroup>`).join('')+'<option value="outro">Outro valor</option>';$('nivel').value=S.nivel||''}
+$('tabSal').addEventListener('change',e=>{G.tab=e.target.value;setTab(G.tab);nivelOpts();render()});
+(function(){const y0=curY();let h='';for(let y=y0-1;y<=y0+3;y++)h+=`<option value="${y}">${y}/${y+1}</option>`;$('ano').innerHTML=h})();
+
+// ---- render ----
+let brush='L',lastIso=null;
+const MESES=['setembro','outubro','novembro','dezembro','janeiro','fevereiro','março','abril','maio','junho','julho','agosto'];
+function render(){
+  const c=calc(S),a=A();
+  $('tipo').textContent=c.Lh>c.ref?'Acumulação de funções: '+nf(c.r*100,1)+'% do completo (regra de três)':c.Lh===c.ref?'Horário completo':'Horário incompleto/parcial: '+nf(c.r*100,1)+'% do completo';
+  $('bigLbl').textContent=`Banco de horas anual · ${G.Y}/${G.Y+1}`;
+  $('bigTotal').textContent=fmt(c.total);
+  $('bigSub').textContent=`${fmt(c.bEst)} de estabelecimento + ${fmt(c.bPar)} de paragens letivas · saldo após atividades: ${fmt(c.saldo)}`;
+  $('kLec').textContent=fmt(c.lec);$('kInd').textContent=fmt(c.ind);$('kEst').textContent=fmt(c.banco);
+  const seg=[['Aulas lecionadas',c.lec,'var(--wine)'],['Intervalos (na letiva)',c.interv,'var(--grey)'],['Trabalho individual',c.ind,'var(--teal)'],['Estabelecimento: cargo',c.cargo,'light-dark(#8a3c22,#c96f52)'],['Estabelecimento: banco',c.banco,'var(--coral)']].filter(x=>x[1]>0.5);
+  const sum=seg.reduce((t,x)=>t+x[1],0)||1;
+  $('barTitle').textContent='Semana de trabalho: '+fmt(c.pnt)+' ('+dec(c.pnt)+' h)';
+  $('bar').innerHTML=seg.map(x=>`<div style="width:${x[1]/sum*100}%;background:${x[2]}" title="${x[0]}: ${fmt(x[1])}"></div>`).join('');
+  $('legend').innerHTML=seg.map(x=>`<span><i style="background:${x[2]}"></i>${x[0]} ${fmt(x[1])}</span>`).join('');
+  const rr=nf(c.r,3);
+  const rows=[['Período normal de trabalho',`35h × ${rr}`,c.pnt],['Componente letiva (referência)',c.is22?`1100 min × ${rr}`:`${c.ref}h × ${rr}`,c.refMin],['Aulas lecionadas',c.xt?`(${num(S.blocos)} + ${c.xt}) × ${num(S.dur)} min`:`${num(S.blocos)} × ${num(S.dur)} min`,c.lec],['Componente não letiva',`(35 − ${c.ref})h × ${rr}`,c.nl],['Trabalho individual (mín. 54%)','art. 18.º, n.º 8',c.ind],['Estabelecimento antes do desconto','46% da não letiva',c.estBase],['Desconto por excesso de minutos',c.is22?'art. 17.º, n.º 8':'não aplicável',-c.desc],['Estabelecimento a cumprir','',c.est]];
+  if(c.cargo)rows.push(['Afeto ao cargo','art. 17.º, n.º 4',-c.cargo]);
+  $('tSem').innerHTML='<thead><tr><th>Semanal</th><th>Base</th><th class="n">h:min</th><th class="n">horas</th></tr></thead><tbody>'+rows.map(x=>`<tr><td>${x[0]}</td><td style="color:var(--mute);font-size:13px">${x[1]}</td><td class="n">${fmt(x[2])}</td><td class="n">${dec(x[2])}</td></tr>`).join('')+`<tr class="tot"><td>Vai para o banco por semana</td><td></td><td class="n">${fmt(c.banco)}</td><td class="n">${dec(c.banco)}</td></tr></tbody>`;
+  const w=[];
+  if(num(S.letivas)>33)w.push(`O máximo é de 33h letivas semanais (art. 17.º, n.º 11); a calculadora usa 33h.`);
+  if(c.Lh>c.ref)w.push(`Acumulação de funções: ${nf(c.Lh)}h letivas, acima das ${c.ref}h. Período de trabalho, componente letiva e não letiva calculados por regra de três (× ${nf(c.r,3)}), segundo o critério da AMOA. Só é possível por acordo (art. 17.º, n.º 11); o CCT prevê ainda que as horas acima das ${c.ref} sejam deduzidas à componente não letiva individual e depois à de estabelecimento (n.º 13), dentro das 35h.`);
+  if(c.is22&&c.lec>c.maxMin+0.01)w.push(`As aulas (${fmt(c.lec)}) ultrapassam o máximo de ${Math.round(c.maxMin)} min para este horário (art. 17.º, n.º 6).`);
+  if(c.is22&&c.lec<c.refMin-0.01)w.push(`As aulas (${Math.round(c.lec)} min) ficam abaixo da referência de ${Math.round(c.refMin)} min: não há desconto (art. 17.º, n.º 8).`);
+  if(!S.artistico&&c.bt>24)w.push(`${c.bt} blocos ultrapassam o limite de 24 tempos semanais (art. 17.º, n.ºs 9 e 10), salvo no ensino artístico especializado e profissional artístico.`);
+  if(!c.is22)w.push('O CCT só fixa a regra dos 1100/1320 minutos para o 2.º/3.º ciclo e secundário; aqui não há desconto por minutos.');
+  if(!S.horario&&Math.abs(c.semSum-c.pnt)>1)w.push(`As horas por dia da semana somam ${fmt(c.semSum)}, diferente do período semanal de ${fmt(c.pnt)}.`);
+  if(c.dF!==c.ferDir)w.push(`Férias marcadas: ${c.dF} dias úteis; direito: ${c.ferDir}.`);
+  $('warns').innerHTML=w.length?w.map(x=>`<p>${esc(x)}</p>`).join(''):'<span class="ok">Dentro dos limites do CCT.</span>';
+  renderCal(c,a);
+  // banco anual
+  $('tAno').innerHTML='<thead><tr><th>Anual</th><th class="n">Dias</th><th class="n">h:min</th><th class="n">horas</th></tr></thead><tbody>'+
+   `<tr><td>Estabelecimento (${fmt(c.banco)} × ${nf(c.semanas)} semanas)</td><td class="n">${c.dL}</td><td class="n">${fmt(c.bEst)}</td><td class="n">${dec(c.bEst)}</td></tr>`+
+   a.par.map(p=>{const x=c.per[p.id];return`<tr><td><span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:${esc(p.c)};margin-right:6px"></span>${esc(p.nome)}${x.fer?` <span class="hint">(${x.fer} em férias)</span>`:''}</td><td class="n">${x.cred}</td><td class="n">${fmt(x.min)}</td><td class="n">${dec(x.min)}</td></tr>`}).join('')+
+   `<tr><td><b>Banco total</b></td><td class="n"></td><td class="n"><b>${fmt(c.total)}</b></td><td class="n"><b>${dec(c.total)}</b></td></tr><tr><td>Utilizado em atividades</td><td></td><td class="n">${fmt(-c.usado)}</td><td class="n">${dec(-c.usado)}</td></tr><tr class="tot"><td>Saldo</td><td></td><td class="n" style="color:${c.saldo<0?'var(--coral)':'var(--teal)'}">${fmt(c.saldo)}</td><td class="n">${dec(c.saldo)}</td></tr></tbody>`;
+  // atividades
+  const remItems=(!PROF&&S.uid&&REM[S.uid]&&Array.isArray(REM[S.uid].items))?REM[S.uid].items:[];
+  const acts=[...(S.acts||[]).map((x,i)=>({...x,i})),...remItems.map(x=>({...x,i:-1,rem:true}))].sort((p,q)=>firstDate(p).localeCompare(firstDate(q)));
+  $('tAct').innerHTML=acts.length?'<thead><tr><th>Atividade</th><th class="n">Dias</th><th class="n">Horas</th><th></th></tr></thead><tbody>'+acts.map(x=>{const g=byDay(x);
+    const det=x.sess?Object.keys(g).sort().map(d=>`<div><b>${esc(dataPT(d))}</b> · ${g[d].map(s=>`${esc(s.ent)}–${esc(s.sai)} (${periodo(s.ent)})`).join(', ')}</div>`).join(''):(x.data?`<div>${esc(dataPT(x.data))}</div>`:'');
+    return`<tr${!x.rem&&x.i===D.edit?' style="background:var(--panel)"':''}><td>${esc(x.desc)}${x.rem?'<span class="tag">registada pelo professor</span>':''}${x.prof?'<span class="tag">enviada pelo professor</span>':''}<div class="days">${det}</div></td><td class="n">${x.sess?Object.keys(g).length:1}</td><td class="n">${fmt(actMin(x))}</td><td style="white-space:nowrap">${x.rem?`<button type="button" class="ghost sm" data-rr="${esc(x.id||'')}">Remover</button>`:`<button type="button" class="ghost sm" data-ae="${x.i}">Editar</button> <button type="button" class="ghost sm" data-ar="${x.i}">Remover</button>`}</td></tr>`}).join('')+(PROF?`<tr class="tot"><td>Total registado</td><td></td><td class="n">${fmt(c.usado)}</td><td></td></tr></tbody>`:`<tr class="tot"><td>Saldo disponível</td><td></td><td class="n">${fmt(c.saldo)}</td><td></td></tr></tbody>`):(PROF?'<tbody><tr><td class="empty">Ainda não registou atividades.</td></tr></tbody>':'<tbody><tr><td class="empty">Ainda não há atividades registadas. O saldo é o banco total: '+fmt(c.total)+'.</td></tr></tbody>');
+  renderLink();
+  renderDraft();
+  // lista
+  $('tLista').innerHTML=L.length?'<thead><tr><th>Professor</th><th class="n">Letivas</th><th class="n">Blocos</th><th class="n">Estab./sem.</th><th class="n">Dias letivos</th><th class="n">Banco estab.</th><th class="n">Paragens</th><th class="n">Férias</th><th class="n">Banco total</th><th class="n">Usado</th><th class="n">Saldo</th><th class="n">Retribuição</th><th class="n">Tempo de serviço</th><th></th></tr></thead><tbody>'+
+   L.map((p,i)=>{const k=calc(p);return`<tr${i===editIdx?' style="background:var(--bg)"':''}><td>${esc(p.nome||'Sem nome')}</td><td class="n">${esc(nf(k.Lh))}h</td><td class="n">${esc(k.bt)}×${esc(p.dur)}′</td><td class="n">${fmt(k.banco)}</td><td class="n">${k.dL}</td><td class="n">${fmt(k.bEst)}</td><td class="n">${k.dP} d · ${fmt(k.bPar)}</td><td class="n">${k.dF}/${k.ferDir}</td><td class="n"><b>${fmt(k.total)}</b></td><td class="n">${fmt(k.usado)}</td><td class="n">${fmt(k.saldo)}</td><td class="n">${k.rm?eur(k.rmTot):'—'}${k.nDif>0&&k.rm?`<div class="hint">+${eur(k.ajuste)} acum.</div>`:''}</td><td class="n">${(()=>{const t=calcTS(p).total;return t?nd(t)+' dias':'—'})()}</td><td style="white-space:nowrap"><button type="button" class="ghost sm" data-ll="${i}">Carregar</button> <button type="button" class="ghost sm" data-lr="${i}">Remover</button></td></tr>`}).join('')+'</tbody>':'<tbody><tr><td class="empty">Nenhum professor guardado ainda.</td></tr></tbody>';
+  renderHorario();
+  renderTS();
+  {const na=nivelAuto(S);$('nivel').value=S.nivel||'';$('nivelAutoHint').textContent=na?`${na.anos} ${na.anos===1?'ano completo':'anos completos'} de serviço → nível ${na.nivel} (tabela ${na.L}, Anexo III). Escolha um nível de outra tabela para mudar de tabela.`:(S.nivelAuto===false?'Desligado: o nível é escolhido à mão.':'Carregue as declarações no quadro "Tempo de serviço" para o nível ser escolhido sozinho.')}
+  if(c.rm){const n=c.nDif,ac=n>0,inc=n<0;
+    $('pay').innerHTML=`<div style="font-weight:600;font-size:15px">Retribuição${S.nivel&&S.nivel!=='outro'?' · nível '+esc(S.nivel):''} · ${G.tab==='2026'?'tabela set. 2026':'tabela set. 2025'}</div><div class="scroll"><table><tbody>
+    <tr><td>Retribuição mensal (horário de ${c.ref}h)</td><td class="hint">${G.tab==='2026'?'Anexo III, BTE 41/2026':'BTE 31/2024 (art. 63.º, n.º 1, al. b)'}</td><td class="n">${eur(c.rm)}</td></tr>
+    <tr><td>Valor por hora letiva semanal</td><td class="hint">Rm ÷ 22 · art. 36.º</td><td class="n">${eur(c.vh)}</td></tr>
+    ${ac?`<tr><td>Acréscimo por acumulação (${nf(n)}h acima das 22)</td><td class="hint">(Rm ÷ 22) × ${nf(n)} · art. 36.º, n.º 4</td><td class="n">+${eur(c.ajuste)}</td></tr>`:''}
+    ${inc?`<tr><td>Redução por horário incompleto (${nf(-n)}h abaixo das 22)</td><td class="hint">(Rm ÷ 22) × ${nf(-n)} · art. 36.º, n.º 5</td><td class="n">−${eur(-c.ajuste)}</td></tr>`:''}
+    <tr class="tot"><td>Retribuição mensal a pagar</td><td></td><td class="n">${eur(c.rmTot)}</td></tr>
+    ${ac?`<tr><td>Acréscimo anual (× 12 meses)</td><td class="hint">sem subsídios de férias e de Natal</td><td class="n">${eur(c.ajuste*12)}</td></tr>`:''}
+    <tr><td>Retribuição horária</td><td class="hint">(12 × Rm) ÷ (52 × 35) · art. 37.º</td><td class="n">${eur(c.rh)}</td></tr>
+    </tbody></table></div>`}
+  else $('pay').innerHTML=c.nDif>0?'<p class="hint">Escolha o nível de vencimento para calcular o pagamento das horas em acumulação.</p>':'';
+  const tl=G.tab==='2026'?'novo CCT, set. 2026':'tabela em vigor em set. 2025';$('rmHint').textContent=S.nivel&&S.nivel!=='outro'&&!num(S.rm)?`€ · ${S.nivel}: ${eur(NV[S.nivel])} (${tl})`:`€ · ${tl}`;
+  $('rm').placeholder=S.nivel&&NV[S.nivel]?String(NV[S.nivel]).replace('.',','):'0,00';
+  $('xTot').textContent=c.xt?`Total: ${num(S.blocos)} + ${c.xt} = ${c.bt} blocos (${Math.round(c.lec)} min)`:'';
+  $('save').textContent=editIdx>=0?'Atualizar professor na lista':'Guardar professor na lista';
+  persist();
+}
+
+function renderCal(c,a){
+  $('calTitle').textContent=`Calendário do ano letivo ${G.Y}/${G.Y+1}`;
+  const b=[['L','Letivo (limpar)','var(--panel)'],['H','Feriado','var(--hol)'],...a.par.map(p=>['P:'+p.id,p.nome,p.c])];
+  if(!b.some(x=>x[0]===brush))brush='L';
+  $('brushes').innerHTML=b.map(x=>`<button type="button" class="br" data-b="${esc(x[0])}" aria-pressed="${x[0]===brush}" style="--c:${esc(x[2])}"><i></i>${esc(x[1])}</button>`).join('');
+  $('counts').innerHTML=`<span style="background:var(--fer);color:#1d1514;padding:0 8px;border-radius:6px">Férias de ${esc(S.nome||'professor sem nome')}: <b>${c.dF}</b>/${c.ferDir}</span><span>Dias letivos <b>${c.dL}</b></span><span>Paragens creditadas <b>${c.dP}</b></span><span>Feriados <b>${c.dH}</b></span><span>Semanas letivas <b>${nf(c.semAuto,1)}</b></span>`;
+  $('months').innerHTML=monthsHTML(a);
+  renderCalRest(c,a);
+  if(!$('ferModal').hidden)renderFerModal(c,a);
+}
+function monthsHTML(a,fer){
+  const fs=ferSet(S),pc={};a.par.forEach(p=>pc[p.id]=p);
+  let h='';
+  for(let m=0;m<12;m++){let nf_=0;
+    const y=m<4?G.Y:G.Y+1,mo=(m+8)%12,first=new Date(y,mo,1,12),n=new Date(y,mo+1,0).getDate(),off=(first.getDay()+6)%7;
+    let cells='<span></span>'.repeat(off),let_=0;
+    for(let d=1;d<=n;d++){const s=iso(new Date(y,mo,d,12)),c2=a.cal[s];let cl='L',col='',t='letivo';
+      if(isSun(s)){cl='W';t='domingo'}
+      else if(c2?.t==='H'){cl='H';t='feriado'+(c2.n?': '+c2.n:'')}
+      else if(isSat(s)&&!(c2?.t==='P'&&pc[c2.p])&&c2?.t!=='H'){cl='W6';t='sábado'}
+      else if(fs.has(s)){nf_++;cl=c2?.t==='P'&&pc[c2.p]?'PF':'F';t='férias'+(cl==='PF'?' (durante '+pc[c2.p].nome+')':'');if(cl==='PF')col=pc[c2.p].c}
+      else if(c2?.t==='P'&&pc[c2.p]){cl='P';col=pc[c2.p].c;t=pc[c2.p].nome}
+      else let_++;
+      cells+=`<button type="button" class="dd ${cl}${!fer&&s===lastIso?' last':''}" data-d="${s}" ${col?`style="--c:${esc(col)}"`:''} title="${esc(dataPT(s)+' · '+t)}" aria-label="${esc(dataPT(s)+', '+t)}"${cl==='W'?' tabindex="-1"':''}>${d}</button>`}
+    h+=`<div class="mon"><h4>${MESES[m]} ${y}<span>${fer?(nf_+(nf_===1?' dia de férias':' dias de férias')):(let_+' letivos')}</span></h4><div class="wd">${['S','T','Q','Q','S','S','D'].map(x=>`<span>${x}</span>`).join('')}</div><div class="days7">${cells}</div></div>`;
+  }
+  return h;
+}
+function renderCalRest(c,a){
+  $('parList').innerHTML=a.par.map(p=>{const x=c.per[p.id];return`<div class="prow" style="--c:${esc(p.c)}"><span class="sw"></span><input data-pn="${p.id}" value="${esc(p.nome)}" aria-label="Nome da paragem"><button type="button" class="ghost sm" data-prm="${p.id}" aria-label="Remover ${esc(p.nome)}">Remover</button>
+   <div class="rng"><div><label for="pde${p.id}">De</label><input id="pde${p.id}" type="date" data-pde="${p.id}" value="${esc(p.de)}"></div><div><label for="pat${p.id}">Até</label><input id="pat${p.id}" type="date" data-pat="${p.id}" value="${esc(p.ate)}"></div><button type="button" class="sm" data-pmk="${p.id}">Marcar</button></div>
+   <div class="meta"><span>${x.dias} dias${x.sab?` (incl. ${x.sab} sáb.)`:''}${x.fer?` · ${x.fer} em férias`:''}</span><span><b>${fmt(x.min)}</b> no banco</span></div></div>`}).join('')||'<p class="empty">Sem paragens. Crie uma com "Nova paragem".</p>';
+  $('pct').value=S.pct;$('semanas').value=S.semanas;$('semanas').placeholder=nf(c.semAuto,1);
+  $('semHint').textContent=blankStr(S.semanas)?`Automático: ${c.dL} dias letivos ÷ 5 = ${nf(c.semAuto,1)}`:`Manual · automático seria ${nf(c.semAuto,1)}`;
+  WD.forEach((_,i)=>{const el=$('w'+i);if(el)el.placeholder=i<5?dec(c.pnt/5):'0'});
+  $('weekSum').textContent=(S.horario?'Preenchido a partir do horário MuSA: aulas de 45′ × 45 ÷ 60 · ':'')+`Soma: ${fmt(c.semSum)}${(S.extra||[]).some(x=>+x.dia>=1&&num(x.n))?' (inclui blocos adicionais com dia indicado)':''} · período semanal: ${fmt(c.pnt)}`+(S.horario?'':(Math.abs(c.semSum-c.pnt)>1?' (não coincidem)':' ✓'));
+  $('ferBase').value=S.ferBase;$('fer4').checked=!!S.fer4;$('fer2').checked=!!S.fer2;$('ferTot').textContent=c.ferDir;
+  const fps=ferPeriodos(S),dm=x=>pd(x).toLocaleDateString('pt-PT',{day:'2-digit',month:'short'});
+  $('ferList').innerHTML=fps.length?fps.map((f,i)=>`<div class="fp"><span class="sw"></span><span>${i+1}.º período · ${esc(dm(f.de))}${f.de!==f.ate?' a '+esc(dm(f.ate)):''}</span><b>${f.dias.length} ${f.dias.length===1?'dia':'dias'}</b><button type="button" class="ghost sm" data-fr="${i}" aria-label="Remover ${i+1}.º período de férias">Remover</button></div>`).join(''):'<p class="empty" style="padding:6px 0">Sem férias marcadas.</p>';
+  $('ferInfo').textContent=`Marcadas: ${c.dF} de ${c.ferDir} dias úteis`+(c.dF<c.ferDir?` · faltam ${c.ferDir-c.dF}`:c.dF>c.ferDir?` · ${c.dF-c.ferDir} a mais`:' ✓');
+}
+
+function overlaps(){const g={},o=[];D.sess.forEach((s,i)=>{if(s.data&&s.ent&&s.sai)(g[s.data]=g[s.data]||[]).push({i,a:hm(s.ent),b:hm(s.ent)+dur(s.ent,s.sai)})});Object.values(g).forEach(l=>{l.sort((x,y)=>x.a-y.a);for(let k=1;k<l.length;k++)if(l[k].a<l[k-1].b)o.push(l[k].i,l[k-1].i)});return new Set(o)}
+function renderDraft(soft,err){
+  const box=$('sess');
+  if(!soft){box.innerHTML=D.sess.map((s,i)=>`<div class="srow" data-row="${i}"><div class="d"><label for="sd${i}">Dia</label><input id="sd${i}" type="date" data-i="${i}" data-k="data" value="${esc(s.data)}"></div><div class="info" id="si${i}"></div><div><label for="se${i}">Entrada</label><input id="se${i}" type="time" data-i="${i}" data-k="ent" value="${esc(s.ent)}"></div><div><label for="ss${i}">Saída</label><input id="ss${i}" type="time" data-i="${i}" data-k="sai" value="${esc(s.sai)}"></div><button type="button" class="ghost sm" data-sr="${i}" aria-label="Remover período ${i+1}">Remover</button></div>`).join('')}
+  const ov=overlaps();let tot=0;
+  D.sess.forEach((s,i)=>{const m=dur(s.ent,s.sai);tot+=m;const el=$('si'+i);if(el)el.innerHTML=m?`${fmt(m)}<small>${periodo(s.ent)}${hm(s.sai)<hm(s.ent)?' · até ao dia seguinte':''}</small>`:'<small>—</small>';const row=box.querySelector(`[data-row="${i}"]`);if(row)row.classList.toggle('bad',ov.has(i)||(!!err&&(!s.data||!s.ent||!s.sai||!m)))});
+  const dias=new Set(D.sess.filter(s=>s.data&&dur(s.ent,s.sai)).map(s=>s.data)).size;
+  $('sessTot').textContent=`Total desta atividade: ${fmt(tot)} em ${dias} ${dias===1?'dia':'dias'} e ${D.sess.length} ${D.sess.length===1?'período':'períodos'}`+(ov.size?' · Atenção: há períodos sobrepostos no mesmo dia.':'');
+  $('aDesc').value=D.desc;$('aDescLbl').textContent=D.edit>=0?'Editar atividade':'Nova atividade';$('addAct').textContent=D.edit>=0?'Guardar alterações':'Registar atividade';$('cancelAct').hidden=D.edit<0;
+}
+const flash=t=>{$('msg').textContent=t;setTimeout(()=>{$('msg').textContent=''},2500)};
+
+// ---- pintar ----
+function paint(d,toggle){
+  if(isSun(d))return;if(isSat(d)&&brush==='F')return;const a=A(),c=a.cal[d],arr=new Set(ferSet(S));
+  if(brush==='F'){if(c?.t==='H')return;if(toggle&&arr.has(d))arr.delete(d);else arr.add(d)}
+  else if(brush==='H'){if(toggle&&c?.t==='H')delete a.cal[d];else a.cal[d]={t:'H',n:c?.n||''};arr.delete(d)}
+  else if(brush==='L'){delete a.cal[d];arr.delete(d)}
+  else{const id=+brush.slice(2);if(toggle&&c?.t==='P'&&c.p===id)delete a.cal[d];else a.cal[d]={t:'P',p:id};}
+  S.fer[G.Y]=[...arr].sort();
+}
+$('brushes').addEventListener('click',e=>{const b=e.target.closest('[data-b]');if(b){brush=b.dataset.b;render()}});
+$('months').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(!b||b.classList.contains('W'))return;const d=b.dataset.d;
+  if(e.shiftKey&&lastIso){let x=lastIso<d?lastIso:d,y=lastIso<d?d:lastIso;for(let k=x;k<=y;k=addDia(k,1))paint(k,false)}else paint(d,true);
+  lastIso=d;render();const nb=document.querySelector(`[data-d="${d}"]`);nb&&nb.focus()});
+$('parList').addEventListener('change',e=>{const t=e.target,a=A();const p=id=>a.par.find(x=>x.id===+id);
+  if(t.dataset.pn){p(t.dataset.pn).nome=t.value||'Paragem';render()}
+  if(t.dataset.pde){p(t.dataset.pde).de=t.value;persist()}
+  if(t.dataset.pat){p(t.dataset.pat).ate=t.value;persist()}});
+$('parList').addEventListener('click',e=>{const a=A(),mk=e.target.closest('[data-pmk]'),rm=e.target.closest('[data-prm]');
+  if(mk){const p=a.par.find(x=>x.id===+mk.dataset.pmk);if(!p.de||!p.ate){flash('Indique as datas De e Até.');return}
+    for(const k in a.cal)if(a.cal[k].t==='P'&&a.cal[k].p===p.id)delete a.cal[k];markRange(a.cal,p.de,p.ate,p.id);render()}
+  if(rm){const id=+rm.dataset.prm;a.par=a.par.filter(x=>x.id!==id);for(const k in a.cal)if(a.cal[k].t==='P'&&a.cal[k].p===id)delete a.cal[k];render()}});
+$('addPar').addEventListener('click',()=>{const a=A(),id=a.next++;a.par.push({id,nome:'Nova paragem',de:'',ate:'',c:COLORS[(id-1)%COLORS.length]});brush='P:'+id;render();const el=document.querySelector(`[data-pn="${id}"]`);el&&(el.focus(),el.select())});
+$('pct').addEventListener('input',e=>{S.pct=e.target.value;render()});
+$('semanas').addEventListener('input',e=>{S.semanas=e.target.value;render()});
+$('week').addEventListener('input',e=>{const i=e.target.dataset.w;if(i==null)return;S.semana=S.semana||['','','','','',''];S.semana[+i]=e.target.value;render()});
+$('ferBase').addEventListener('input',e=>{S.ferBase=e.target.value;render()});
+$('fer4').addEventListener('change',e=>{S.fer4=e.target.checked;render()});
+$('fer2').addEventListener('change',e=>{S.fer2=e.target.checked;render()});
+function renderFerModal(c,a){
+  $('fmTitle').textContent=`Férias de ${S.nome||'professor sem nome'} · ${G.Y}/${G.Y+1}`;
+  $('fmCount').innerHTML=`<b>${c.dF}</b> / ${c.ferDir} dias úteis`+(c.dF<c.ferDir?` · faltam ${c.ferDir-c.dF}`:c.dF>c.ferDir?` · ${c.dF-c.ferDir} a mais`:' ✓');
+  const y=$('ferModal').scrollTop;$('ferMonths').innerHTML=monthsHTML(a,true);$('ferModal').scrollTop=y;
+}
+const openFer=()=>{$('ferModal').hidden=false;document.body.style.overflow='hidden';render();$('ferClose').focus()};
+const closeFer=()=>{$('ferModal').hidden=true;document.body.style.overflow='';$('ferOpen').focus()};
+$('ferOpen').addEventListener('click',openFer);
+$('ferClose').addEventListener('click',closeFer);
+$('ferModal').addEventListener('click',e=>{if(e.target===$('ferModal'))closeFer()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('ferModal').hidden)closeFer()});
+$('ferMonths').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(!b||b.classList.contains('W')||b.classList.contains('W6')||b.classList.contains('H')||isSat(b.dataset.d))return;const d=b.dataset.d,f=ferSet(S);
+  if(f.has(d))f.delete(d);else f.add(d);S.fer[G.Y]=[...f].sort();render();const nb=$('ferMonths').querySelector(`[data-d="${d}"]`);nb&&nb.focus()});
+$('ferList').addEventListener('click',e=>{const b=e.target.closest('[data-fr]');if(!b)return;const f=ferPeriodos(S)[+b.dataset.fr];if(!f)return;const rm=new Set(f.dias);S.fer[G.Y]=S.fer[G.Y].filter(d=>!rm.has(d));render()});
+$('ferClr').addEventListener('click',()=>{S.fer[G.Y]=[];render()});
+$('ferSug').addEventListener('click',()=>{S.fer[G.Y]=sugFerias(S,G.Y);render()});
+$('ano').addEventListener('change',e=>{G.Y=+e.target.value;lastIso=null;render()});
+
+// ---- formulário e atividades ----
+$('frm').addEventListener('change',e=>{if(e.target.id==='nivel'&&e.target.value!=='outro'){S.rm='';$('rm').value='';render()}});
+$('frm').addEventListener('input',e=>{if(e.target.id==='ano'||e.target.id==='pdf'||e.target.dataset.x)return;read();render()});
+$('aDesc').addEventListener('input',e=>{D.desc=e.target.value});
+$('sess').addEventListener('input',e=>{const t=e.target,i=+t.dataset.i;if(!isNaN(i)&&t.dataset.k){D.sess[i][t.dataset.k]=t.value;renderDraft(true)}});
+$('sess').addEventListener('click',e=>{const b=e.target.closest('[data-sr]');if(b){D.sess.splice(+b.dataset.sr,1);if(!D.sess.length)D.sess.push(newSess());renderDraft()}});
+$('addSess').addEventListener('click',()=>{const l=D.sess[D.sess.length-1]||newSess();const ps=hm(l.sai);D.sess.push({data:l.data,ent:isNaN(ps)||ps<780?'14:00':ps<1140?'20:00':l.sai,sai:''});renderDraft();const r=$('sess').querySelectorAll('[data-k=sai]');r[r.length-1]?.focus()});
+$('nextDay').addEventListener('click',()=>{const l=D.sess[D.sess.length-1]||newSess();const ds=D.sess.map(s=>s.data).filter(Boolean).sort();D.sess.push({data:addDia(ds[ds.length-1]||hoje(),1),ent:l.ent,sai:l.sai});renderDraft()});
+$('addAct').addEventListener('click',()=>{const v=D.sess.filter(s=>s.data||s.ent||s.sai);
+  if(!v.length||v.some(s=>!s.data||!s.ent||!s.sai||dur(s.ent,s.sai)<=0)){renderDraft(false,true);$('sessTot').textContent='Preencha a data, a entrada e a saída de cada período.';return}
+  {const kz=sessKeys((S.acts||[]).filter((a,i)=>i!==D.edit).concat(remOf(S))),dup=v.filter(x=>kz.has(sk(x)));const dd=new Set(),dupIn=v.filter(x=>{const k=sk(x);if(dd.has(k))return true;dd.add(k);return false});
+   if(dup.length||dupIn.length){$('sessTot').textContent='Já existe uma atividade registada no mesmo dia e à mesma hora: '+dup.concat(dupIn).map(x=>`${dataPT(x.data)} ${x.ent}–${x.sai}`).join('; ')+'. Altere ou remova esse período.';return}}
+  const x={id:(D.edit>=0&&S.acts[D.edit]?.id)||mkid(),desc:D.desc.trim()||'Atividade',sess:v.map(s=>({data:s.data,ent:s.ent,sai:s.sai}))};S.acts=S.acts||[];
+  if(D.edit>=0&&S.acts[D.edit])S.acts[D.edit]=x;else S.acts.push(x);resetDraft();render();if(PROF)syncProf()});
+$('cancelAct').addEventListener('click',()=>{resetDraft();render()});
+$('tAct').addEventListener('click',e=>{const b=e.target.closest('[data-ar]'),ed=e.target.closest('[data-ae]');
+  if(b){const i=+b.dataset.ar;S.acts.splice(i,1);if(D.edit===i)resetDraft();else if(D.edit>i)D.edit--;render();if(PROF)syncProf()}
+  const rr=e.target.closest('[data-rr]');if(rr&&DBX&&S.uid&&REM[S.uid]){const d=REM[S.uid],items=(d.items||[]).filter(x=>x.id!==rr.dataset.rr);wchain=wchain.then(()=>DBX.doc('atividades/'+S.uid).set({...d,items})).catch(()=>flash('Não foi possível remover.'))}
+  if(ed){const i=+ed.dataset.ae,x=S.acts[i];D.edit=i;D.desc=x.desc;D.sess=x.sess?x.sess.map(s=>({...s})):[{data:x.data||hoje(),ent:'',sai:''}];render();$('aDesc').scrollIntoView({behavior:'smooth',block:'center'})}});
+const q=v=>'"'+String(v).replace(/"/g,'""')+'"';
+const copy=async(t,ok)=>{try{await navigator.clipboard.writeText(t);flash(ok)}catch(e){flash('O navegador não permitiu copiar.')}};
+$('csvAct').addEventListener('click',()=>{const lines=[['Professor','Atividade','Data','Período','Entrada','Saída','Horas'].map(q).join(';')];
+  (S.acts||[]).forEach(x=>(x.sess||[{data:x.data,ent:'',sai:'',h:x.h}]).forEach(s=>{const m=s.ent?dur(s.ent,s.sai):num(s.h)*60;lines.push([q(S.nome||''),q(x.desc),s.data?dataPT(s.data):'',s.ent?periodo(s.ent):'',s.ent,s.sai,(m/60).toFixed(2).replace('.',',')].join(';'))}));
+  copy(lines.join('\n'),'Registo copiado.')});
+$('save').addEventListener('click',()=>{read();if(!S.pid)S.pid=mkid();const cp=JSON.parse(JSON.stringify(S));if(editIdx>=0&&L[editIdx])L[editIdx]=cp;else{L.push(cp);editIdx=L.length-1}render();flash('Guardado.')});
+$('novo').addEventListener('click',()=>{const keep={nivel:'',bc:S.bc,dur:S.dur,pct:S.pct,ferBase:S.ferBase,fer4:S.fer4};S=Object.assign(blank(),keep);editIdx=-1;resetDraft();fill();render();$('nome').focus()});
+$('tLista').addEventListener('click',e=>{const l=e.target.closest('[data-ll]'),r=e.target.closest('[data-lr]');
+  if(l){editIdx=+l.dataset.ll;S=Object.assign(blank(),JSON.parse(JSON.stringify(L[editIdx])));resetDraft();fill();render();window.scrollTo({top:0,behavior:'smooth'})}
+  if(r){const i=+r.dataset.lr;L.splice(i,1);if(editIdx===i)editIdx=-1;else if(editIdx>i)editIdx--;render()}});
+$('csv').addEventListener('click',()=>{const d=m=>(m/60).toFixed(2).replace('.',',');const src=L.length?L:[S];
+  const lines=[['Ano letivo','Professor','Horas letivas','Blocos','Duração bloco (min)','Minutos lecionados','Não letiva (h)','Individual (h)','Estabelecimento/semana (h)','Banco/semana (h)','Dias letivos','Semanas','Banco estabelecimento (h)','Dias de paragem creditados','Banco paragens (h)','Férias marcadas','Direito a férias','Banco total (h)','Usado (h)','Saldo (h)','Nível','Retribuição base (€)','Horas acima/abaixo de 22','Acréscimo/redução mensal (€)','Retribuição mensal a pagar (€)','Tempo de serviço (dias)'].map(q).join(';')];
+  src.forEach(p=>{const k=calc(p);lines.push([`${G.Y}/${G.Y+1}`,q(p.nome||'Sem nome'),String(k.Lh).replace('.',','),k.bt,p.dur,Math.round(k.lec),d(k.nl),d(k.ind),d(k.est),d(k.banco),k.dL,String(+k.semanas.toFixed(2)).replace('.',','),d(k.bEst),k.dP,d(k.bPar),k.dF,k.ferDir,d(k.total),d(k.usado),d(k.saldo),q(p.nivel||''),k.rm.toFixed(2).replace('.',','),String(k.nDif).replace('.',','),k.ajuste.toFixed(2).replace('.',','),k.rmTot.toFixed(2).replace('.',','),calcTS(p).total.toFixed(1).replace('.',',')].join(';'))});
+  copy(lines.join('\n'),'Copiado. Cole numa folha de cálculo.')});
+
+// ---- blocos adicionais ----
+const WDS=['','Seg','Ter','Qua','Qui','Sex','Sáb'];
+function renderExtra(){S.extra=S.extra||[];
+  $('xList').innerHTML=S.extra.map((x,i)=>`<div class="xrow"><div><label for="xn${i}">Blocos</label><input id="xn${i}" data-x="n" data-i="${i}" type="number" min="0" step="1" inputmode="numeric" value="${esc(x.n)}"></div><div><label for="xw${i}">Dia</label><select id="xw${i}" data-x="dia" data-i="${i}">${WDS.map((w,k)=>`<option value="${k||''}"${String(x.dia||'')===String(k||'')?' selected':''}>${k?w:'—'}</option>`).join('')}</select></div><button type="button" class="ghost sm" data-xr="${i}" aria-label="Remover blocos adicionais ${i+1}">Remover</button><div class="xd"><label for="xd${i}">A que se referem</label><input id="xd${i}" data-x="desc" data-i="${i}" placeholder="Ex.: Apoio ao estudo, ensaio de naipe" value="${esc(x.desc)}"></div></div>`).join('')}
+$('xAdd').addEventListener('click',()=>{S.extra=S.extra||[];S.extra.push({n:1,desc:'',dia:''});renderExtra();render();$('xd'+(S.extra.length-1)).focus()});
+$('xList').addEventListener('input',e=>{const t=e.target;if(!t.dataset.x)return;S.extra[+t.dataset.i][t.dataset.x]=t.value;render()});
+$('xList').addEventListener('click',e=>{const b=e.target.closest('[data-xr]');if(b){S.extra.splice(+b.dataset.xr,1);renderExtra();render()}});
+
+// ---- importação do horário MuSA ----
+// conta só aulas de 45′ e ignora alunos assinalados com * (temporários, pagos à parte)
+const temp=x=>/\*/.test((x.desc||'')+' '+(x.disc||''));
+const conta=x=>x.min===45&&!temp(x);
+const DN=['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];
+function linesFromItems(items){
+  const rows=[];
+  items.filter(it=>it.str&&it.str.trim()).forEach(it=>{const x=it.transform[4],y=it.transform[5];let r=rows.find(r=>Math.abs(r.y-y)<3);if(!r){r={y,its:[]};rows.push(r)}r.its.push({x,w:it.width||0,s:it.str})});
+  rows.sort((a,b)=>b.y-a.y);
+  return rows.map(r=>{r.its.sort((a,b)=>a.x-b.x);let out='',end=null;r.its.forEach(t=>{if(end!==null){const gap=t.x-end;out+=gap>12?'\t':(gap>1?' ':'')}out+=t.s;end=t.x+t.w});return out.replace(/[ ]+/g,' ').trim()});
+}
+function parseMusa(pages){
+  const all=pages.flat(),r={nome:'',sigla:'',ano:'',aulas:[],compLet:null,compNL:null,tempos:null,fonte:''};
+  for(const l of all){const m=/^(.+?)\s+-\s+([A-ZÀ-Ú]{2,6})\s*\((\d{4})\/(\d{2})\)/.exec(l.replace(/\t/g,' '));if(m){r.nome=m[1].trim();r.sigla=m[2];r.ano=m[3];break}}
+  for(const l of all){const t=l.replace(/\t/g,' ');let m;
+    if(m=/Comp\.?\s*letivas\s+(\d+(?:[.,]\d+)?)/i.exec(t))r.compLet=parseFloat(m[1].replace(',','.'));
+    if(m=/Comp\.?\s*n[ãa]o\s*letivas\s+(\d+(?:[.,]\d+)?)/i.exec(t))r.compNL=parseFloat(m[1].replace(',','.'));
+    if(m=/Tempos\s*letivos\s+(\d+)/i.exec(t))r.tempos=+m[1]}
+  const DAY={SEG:1,TER:2,QUA:3,QUI:4,SEX:5,SAB:6,'SÁB':6,DOM:0};let day=null;
+  for(const l of all){const t=l.trim();const d=/^(SEG|TER|QUA|QUI|SEX|S[ÁA]B|DOM)\.?$/i.exec(t);if(d){day=DAY[d[1].toUpperCase()];continue}
+    const m=/^(\d{1,2}:\d{2})\s+(\d+)\s*min\b\s*(.*)$/i.exec(t);
+    if(m&&day!=null){const cols=m[3].split('\t').map(x=>x.trim()).filter(Boolean);r.aulas.push({dia:day,hora:m[1],min:+m[2],sala:cols[0]||'',desc:cols[1]||'',disc:cols.slice(2).join(' ')})}}
+  r.fonte=r.aulas.length?'lista':'';
+  if(!r.aulas.length){const txt=all.join(' ');const re=/(\d{1,2}:\d{2})\s*\((\d+)'/g;let m;while(m=re.exec(txt))r.aulas.push({dia:null,hora:m[1],min:+m[2],sala:'',desc:'',disc:''});if(r.aulas.length)r.fonte='grelha'}
+  return r;
+}
+function applyMusa(s,r,ficheiro){
+  const ref=+s.ref;
+  if(r.nome)s.nome=r.nome;
+  if(r.compLet)s.letivas=Math.min(r.compLet,33);
+  const a45=r.aulas.filter(conta);
+  s.auto=false;s.dur=45;s.blocos=a45.length;
+  const pnt=2100*Math.min(num(s.letivas),33)/ref,md=[0,0,0,0,0,0,0];a45.forEach(x=>{if(x.dia!=null)md[x.dia]+=45});
+  const tot=md.reduce((t,x)=>t+x,0);
+  // horas efetivas de aula por dia: (n.º de aulas de 45′ × 45) ÷ 60
+  if(tot)s.semana=[1,2,3,4,5,6].map(d=>String(Math.round(md[d]/60*100)/100));
+  s.semVer=4;
+  s.horario={ficheiro,fonte:r.fonte,aulas:r.aulas,compLet:r.compLet,compNL:r.compNL,tempos:r.tempos,sigla:r.sigla,ano:r.ano};
+  if(r.ano&&[...$('ano').options].some(o=>o.value===r.ano))G.Y=+r.ano;
+  return{a45:a45.length,excl:r.aulas.length-a45.length};
+}
+function renderHorario(){
+  const h=S.horario,box=$('horario');if(!h){box.innerHTML='';return}
+  const a45=h.aulas.filter(conta),ex=h.aulas.filter(x=>!conta(x)),pnt=calc(S).pnt;
+  const dias=[1,2,3,4,5,6].filter(d=>h.aulas.some(x=>x.dia===d));
+  const rows=dias.map(d=>{const n=a45.filter(x=>x.dia===d).length,e=ex.filter(x=>x.dia===d);return`<tr><td>${DN[d]}</td><td class="n">${n}</td><td class="n">${n*45}</td><td class="n">${nf(n*45/60)}</td><td class="n">${fmt(n*45)}</td></tr>`+(e.length?`<tr><td></td><td colspan="3" class="hint" style="padding-top:0">não contada${e.length>1?'s':''}: ${e.map(x=>`${esc(x.hora)} · ${temp(x)?'aluno temporário (*)':x.min+' min'} · ${esc(x.desc)}`).join('; ')}</td></tr>`:'')}).join('');
+  box.innerHTML=`<div class="hor"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><b>Horário importado${h.sigla?' · '+esc(h.sigla):''}</b><button type="button" class="ghost sm" id="horClr">Remover</button></div>
+  <div class="hint">${esc(h.ficheiro||'')}${h.compLet!=null?` · MuSA: ${nf(h.compLet)} letivas, ${nf(h.compNL??0)} não letivas, ${h.tempos??'?'} tempos`:''}</div>
+  ${h.fonte==='lista'?`<div class="scroll" style="margin-top:8px"><table><thead><tr><th>Dia</th><th class="n">Aulas 45′</th><th class="n">Minutos</th><th class="n">Horas (÷60)</th><th class="n">h:min</th></tr></thead><tbody>${rows}<tr class="tot"><td>Total</td><td class="n">${a45.length}</td><td class="n">${a45.length*45}</td><td class="n">${nf(a45.length*45/60)}</td><td class="n">${fmt(a45.length*45)}</td></tr></tbody></table></div>
+  <div class="hint">Horas efetivas de aula por dia = aulas de 45′ × 45 ÷ 60. São as horas usadas em cada dia de paragem letiva (pode alterá-las no calendário, em "Horas de trabalho por dia da semana").</div>${dias.includes(6)?'<div class="hint">Há aulas ao sábado: as horas de sábado também contam nos sábados de paragem letiva.</div>':''}`:
+  `<div class="hint" style="color:var(--coral);margin-top:6px">Não encontrei a lista por dias da semana; contei ${a45.length} aulas de 45′ na grelha, mas as horas por dia não foram preenchidas.</div>`}</div>`;
+}
+let pdfLoading=null;
+const loadScript=u=>new Promise((ok,ko)=>{const t=document.createElement('script');t.src=u;t.onload=ok;t.onerror=()=>ko(new Error('Não foi possível carregar o leitor de PDF.'));document.head.appendChild(t)});
+const PDFJS='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
+function getPdfjs(){if(window.pdfjsLib)return Promise.resolve(window.pdfjsLib);
+  return pdfLoading=pdfLoading||loadScript(PDFJS+'pdf.min.js').then(()=>loadScript(PDFJS+'pdf.worker.min.js')).then(()=>{const L=window.pdfjsLib;if(!L.GlobalWorkerOptions.workerSrc)L.GlobalWorkerOptions.workerSrc=PDFJS+'pdf.worker.min.js';return L})}
+async function readPdf(file){const lib=await getPdfjs();const doc=await lib.getDocument({data:new Uint8Array(await file.arrayBuffer())}).promise;const pages=[];
+  for(let i=1;i<=doc.numPages;i++){const pg=await doc.getPage(i);pages.push(linesFromItems((await pg.getTextContent()).items))}return parseMusa(pages)}
+function teacherFor(nome){const i=nome?L.findIndex(p=>(p.nome||'').trim().toLowerCase()===nome.trim().toLowerCase()):-1;
+  if(i>=0)return{s:Object.assign(blank(),JSON.parse(JSON.stringify(L[i]))),i};
+  return{s:Object.assign(blank(),{bc:S.bc,pct:S.pct,ferBase:S.ferBase,fer4:S.fer4,ref:S.ref,artistico:S.artistico}),i:-1}}
+async function importFiles(files){
+  files=[...files].filter(f=>/pdf$/i.test(f.type)||/\.pdf$/i.test(f.name));if(!files.length)return;
+  const msg=$('pdfMsg');msg.style.color='';msg.textContent=`A ler ${files.length>1?files.length+' horários':'o horário'}…`;
+  const ok=[],bad=[];
+  for(const f of files){try{const r=await readPdf(f);if(!r.aulas.length)throw new Error('sem aulas');
+      const t=teacherFor(r.nome);const res=applyMusa(t.s,r,f.name);
+      if(files.length>1){if(t.i>=0)L[t.i]=t.s;else L.push(t.s);ok.push(`${t.s.nome||f.name}: ${res.a45} aulas de 45′`)}
+      else{S=t.s;editIdx=t.i;resetDraft();ok.push(`${S.nome||f.name}: ${res.a45} aulas de 45′${res.excl?` (${res.excl} de outra duração não contada${res.excl>1?'s':''})`:''}${t.i>=0?' · professor já existente na lista, carregado':''}. Confirme e carregue em Guardar.`)}
+    }catch(e){bad.push(`${f.name}: ${e.message==='sem aulas'?'não encontrei aulas neste PDF':e.message}`)}}
+  if(files.length>1&&ok.length){editIdx=L.length-1;S=Object.assign(blank(),JSON.parse(JSON.stringify(L[editIdx])));resetDraft();ok.unshift(`${ok.length} horários importados e guardados na lista.`)}
+  fill();render();msg.style.color=bad.length?'var(--coral)':'var(--teal)';msg.textContent=[...ok,...bad].join(' · ');$('pdf').value='';
+}
+$('pdf').addEventListener('change',e=>importFiles(e.target.files));
+const dz=$('drop');['dragenter','dragover'].forEach(ev=>dz.addEventListener(ev,e=>{e.preventDefault();dz.classList.add('over')}));
+['dragleave','drop'].forEach(ev=>dz.addEventListener(ev,e=>{e.preventDefault();dz.classList.remove('over')}));
+dz.addEventListener('drop',e=>importFiles(e.dataTransfer.files));
+$('horario').addEventListener('click',e=>{if(e.target.id==='horClr'){delete S.horario;render()}});
+window.__amoaTest={lerTexto:(...a)=>lerTexto(...a),partirPorAno:(...a)=>partirPorAno(...a),addRows:(cat,rows)=>{const ts=tsOf(S);rows.forEach(r=>partirPorAno(r).forEach(x=>ts.decl.push(tsNew(cat,{...x,ano:anoDe(x.ini),lido:true}))));render()},calcTS:(...a)=>calcTS(...a),linesFromItems,parseMusa,applyFromPages:(pages,f)=>{const r=parseMusa(pages),t=teacherFor(r.nome);const res=applyMusa(t.s,r,f||'teste.pdf');S=t.s;editIdx=t.i;fill();render();return res}};
+
+// atualização: professores importados com a regra antiga (35h repartidas) passam a horas efetivas de aula
+// v3: também retira os alunos assinalados com * (blocos e horas por dia)
+// v4: sábado passa a contar (horas de sábado)
+function migrarSemana(t){if(!t)return false;t.semana=t.semana||[];while(t.semana.length<6)t.semana.push('');
+  const h=t.horario;if(!h||!h.aulas||t.semVer===4)return false;
+  const old=t.semVer,hasT=h.aulas.some(temp),hasSat=h.aulas.some(x=>x.dia===6&&conta(x));
+  if(old>=2&&!hasSat&&(old===3||!hasT)){t.semVer=4;return false}
+  const md=[0,0,0,0,0,0,0];h.aulas.forEach(x=>{if(conta(x)&&x.dia!=null)md[x.dia]+=45});
+  if(old>=2&&old<4&&(old===3||!hasT))t.semana[5]=String(Math.round(md[6]/60*100)/100);
+  else if(md.some(Boolean))t.semana=[1,2,3,4,5,6].map(d=>String(Math.round(md[d]/60*100)/100));
+  if(hasT)t.blocos=h.aulas.filter(conta).length;t.semVer=4;return true}
+// calendário: sábados passam a poder ser dias de paragem e feriados
+function migrarSabados(){if(G.satVer===1)return;
+  for(const y in G.anos){const a=G.anos[y],Y=+y,seed=seedAno(Y);
+    for(const d in seed.cal)if(seed.cal[d].t==='H'&&isSat(d)&&!a.cal[d])a.cal[d]=seed.cal[d];
+    a.par.forEach(p=>{if(p.de&&p.ate){let x=p.de<=p.ate?p.de:p.ate,z=p.de<=p.ate?p.ate:p.de;for(let d=x;d<=z;d=addDia(d,1))if(isSat(d)&&!a.cal[d])a.cal[d]={t:'P',p:p.id}}});
+    anoDias(Y).forEach(d=>{if(!isSat(d)||a.cal[d])return;const f=a.cal[addDia(d,-1)],m=a.cal[addDia(d,2)];if(f?.t==='P'&&m?.t==='P'&&f.p===m.p)a.cal[d]={t:'P',p:f.p}})}
+  G.satVer=1}
+migrarSabados();
+{const nS=migrarSemana(S),n=L.filter(migrarSemana).length+(nS&&editIdx<0?1:0);if(n)setTimeout(()=>flash(`${n===1?'1 professor atualizado':n+' professores atualizados'} (horas efetivas de aula; alunos com * retirados).`),300)}
+
+// ---- tempo de serviço ----
+const TSC=[['amoa','Declarações da AMOA',1,'var(--wine)'],['o100','Outras escolas · 100%',1,'var(--teal)'],['o50','Outras escolas · 50%',0.5,'var(--coral)'],['o70','Outras escolas · 70% (sindicalizados)',0.7,'light-dark(#7b5ea7,#b9a3d9)']];
+const TSCOEF=Object.fromEntries(TSC.map(c=>[c[0],c[2]])),TSNOME=Object.fromEntries(TSC.map(c=>[c[0],c[1]]));
+const TSANOS=[];for(let y=1999;y<=2025;y++)TSANOS.push(y);
+const ylen=Y=>Math.round((new Date(Y+1,7,31,12)-new Date(Y,8,1,12))/864e5)+1;
+const dIdx=(Y,iso)=>Math.round((pd(iso)-new Date(Y,8,1,12))/864e5);
+const tsOf=s=>{s.ts=s.ts||{contr:'',sind:false,decl:[]};return s.ts};
+function regime(contr,sind){if(!contr)return null;
+  if(contr<'2017-09-01')return{g:1,s:1,txt:'contratado até 31/08/2017: outras escolas contam 100% (CCT de 2015)'};
+  if(contr<'2022-09-01')return{g:.5,s:.5,txt:'contratado entre 2017 e 2022: outras escolas contam 50%'};
+  if(contr<'2026-09-01')return{g:.5,s:.7,txt:'contratado entre 2022 e 2026: outras escolas contam '+(sind?'70% (sindicalizado)':'50%')};
+  return{g:.5,s:1,txt:'contratado a partir de 01/09/2026: outras escolas contam '+(sind?'100% (sindicalizado)':'50%')}}
+function calcTS(s){const ts=tsOf(s),out={anos:{},total:0,porCat:{amoa:0,o100:0,o50:0,o70:0},dec:{}};
+  const byY={};ts.decl.forEach(d=>{const Y=+d.ano;if(Y>=1999&&Y<=2025)(byY[Y]=byY[Y]||[]).push(d)});
+  for(const Y in byY){const n=ylen(+Y),list=byY[Y].map(d=>{const h=Math.max(0,num(d.horas)||22),c=TSCOEF[d.cat]??1;
+      let a=0,b=n-1,f=1;if(d.ini&&d.fim){a=Math.max(0,dIdx(+Y,d.ini<=d.fim?d.ini:d.fim));b=Math.min(n-1,dIdx(+Y,d.ini<=d.fim?d.fim:d.ini));f=b>=a?Math.max(0,1-Math.max(0,num(d.desc))/(b-a+1)):0}else f=blankStr(d.dias)?1:Math.min(1,Math.max(0,num(d.dias))/n);
+      return{d,h,c,a,b,f,cred:0}}).sort((x,y)=>y.c-x.c||(x.d.cat==='amoa'?-1:1));
+    let capped=0;
+    for(let k=0;k<n;k++){let rest=22,tot=0;for(const e of list){if(k<e.a||k>e.b)continue;const r=e.h*e.f;tot+=r;const g=Math.min(r,rest);rest-=g;e.cred+=g/22}if(tot>22.0001)capped++}
+    const row={cat:{amoa:0,o100:0,o50:0,o70:0},total:0,capped,bruto:0};
+    list.forEach(e=>{const w=e.cred*e.c;row.cat[e.d.cat]=(row.cat[e.d.cat]||0)+w;row.total+=w;row.bruto+=e.cred;out.dec[e.d.id]={cred:e.cred,w}});
+    out.anos[Y]=row;out.total+=row.total;for(const k in row.cat)out.porCat[k]+=row.cat[k]}
+  return out}
+const nd=v=>(Math.round(v*10)/10).toLocaleString('pt-PT',{maximumFractionDigits:1});
+const amd=d=>{d=Math.round(d);const a=Math.floor(d/365),m=Math.floor((d-a*365)/30),r=d-a*365-m*30;return`${a} ${a===1?'ano':'anos'}, ${m} ${m===1?'mês':'meses'} e ${r} ${r===1?'dia':'dias'}`};
+function renderTS(){const ts=tsOf(S),c=calcTS(S),rg=regime(ts.contr,ts.sind);
+  $('tsContr').value=ts.contr||'';$('tsSind').checked=!!ts.sind;
+  $('tsRegime').textContent=rg?`Pelo CCT, ${rg.txt}. Use a categoria correspondente nas declarações de outras escolas (salvo acordo diferente no contrato individual).`:'Indique a data de contratação para ver que percentagem o CCT aplica às outras escolas.';
+  $('tsUps').innerHTML=TSC.map(([k,n,cf,col])=>{const q=ts.decl.filter(d=>d.cat===k).length;return`<div class="up" data-cat="${k}" style="--c:${col}"><b>${esc(n)}</b><div class="pc">${cf*100}%</div><input type="file" accept="application/pdf,.pdf" multiple data-up="${k}" aria-label="Carregar declarações: ${esc(n)}"><div class="hint">${q} ${q===1?'declaração':'declarações'} · ${nd(c.porCat[k])} dias</div></div>`}).join('');
+  const opt=(v,arr)=>arr.map(([a,b])=>`<option value="${esc(a)}"${String(v)===String(a)?' selected':''}>${esc(b)}</option>`).join('');
+  const decl=ts.decl.map((d,i)=>({d,i})).sort((x,y)=>(+x.d.ano-+y.d.ano)||String(x.d.ini).localeCompare(String(y.d.ini)));
+  $('tsTab').innerHTML=decl.length?'<thead><tr><th>Ano letivo</th><th>Categoria</th><th>Escola</th><th>Início</th><th>Fim</th><th class="n">Dias</th><th class="n">Descontar</th><th class="n">Horas/sem.</th><th class="n">Dias contados</th><th></th></tr></thead><tbody>'+decl.map(({d,i})=>{const r=c.dec[d.id]||{cred:0,w:0},dated=d.ini&&d.fim;
+    return`<tr><td><select data-ts="ano" data-i="${i}" aria-label="Ano letivo" style="min-width:7.5em">${opt(d.ano,TSANOS.map(y=>[y,y+'/'+(y+1)]))}</select></td><td><select data-ts="cat" data-i="${i}" aria-label="Categoria">${opt(d.cat,TSC.map(x=>[x[0],x[1]]))}</select></td><td><input data-ts="escola" data-i="${i}" value="${esc(d.escola)}" aria-label="Escola" style="min-width:9em">${d.docente?`<div class="hint"${S.nome&&!nomeOk(S.nome,d.docente)?' style="color:var(--coral)"':''}>${esc(d.docente)}${S.nome&&!nomeOk(S.nome,d.docente)?' · outro docente?':''}</div>`:''}${d.fich?`<div class="hint">${esc(d.fich)}${d.lido?(d.fonte==='Claude'?' · lido pelo Claude, confirme':' · lido do PDF, confirme'):' · preencha à mão'}</div>`:''}</td><td><input type="date" data-ts="ini" data-i="${i}" value="${esc(d.ini)}" aria-label="Início"></td><td><input type="date" data-ts="fim" data-i="${i}" value="${esc(d.fim)}" aria-label="Fim"></td><td class="n">${dated?`<span class="hint">${Math.abs(dIdx(+d.ano,d.fim)-dIdx(+d.ano,d.ini))+1}</span>`:`<input type="number" min="0" max="366" data-ts="dias" data-i="${i}" value="${esc(d.dias)}" placeholder="ano" style="width:5.5em" aria-label="Dias (vazio = ano inteiro)">`}</td><td class="n"><input type="number" min="0" max="366" data-ts="desc" data-i="${i}" value="${esc(d.desc||0)}" style="width:4.5em" aria-label="Dias a descontar (faltas injustificadas e licença sem vencimento)" title="Faltas injustificadas + dias de licença sem vencimento"></td><td class="n"><input type="number" min="0" max="40" step="0.5" data-ts="horas" data-i="${i}" value="${esc(d.horas)}" style="width:5em" aria-label="Horas semanais"></td><td class="n"><b>${nd(r.w)}</b>${TSCOEF[d.cat]<1?`<div class="hint">${nd(r.cred)} × ${TSCOEF[d.cat]*100}%</div>`:''}</td><td><button type="button" class="ghost sm" data-tsr="${i}">Remover</button></td></tr>`}).join('')+'</tbody>':'<tbody><tr><td class="empty">Ainda não há declarações. Carregue os PDFs nas caixas acima ou adicione à mão.</td></tr></tbody>';
+  const ys=Object.keys(c.anos).sort();
+  $('tsRes').innerHTML=ys.length?'<thead><tr><th>Ano letivo</th><th class="n">AMOA</th><th class="n">100%</th><th class="n">50%</th><th class="n">70%</th><th class="n">Total</th></tr></thead><tbody>'+ys.map(Y=>{const r=c.anos[Y];return`<tr><td>${Y}/${+Y+1}${r.capped?`<div class="hint" style="color:var(--coral)">limite de 22h em ${r.capped} dias</div>`:''}</td>${['amoa','o100','o50','o70'].map(k=>`<td class="n">${r.cat[k]?nd(r.cat[k]):'—'}</td>`).join('')}<td class="n"><b>${nd(r.total)}</b></td></tr>`}).join('')+`<tr class="tot"><td>Total</td>${['amoa','o100','o50','o70'].map(k=>`<td class="n">${nd(c.porCat[k])}</td>`).join('')}<td class="n">${nd(c.total)}</td></tr></tbody>`:'<tbody><tr><td class="empty">Sem anos contabilizados.</td></tr></tbody>';
+  $('tsBig').textContent=nd(c.total)+' dias';$('tsBigSub').textContent=c.total?`≈ ${amd(c.total)} (1 ano = 365 dias, 1 mês = 30 dias)`:'';
+}
+function tsNew(cat,extra){return Object.assign({id:mkid(),cat,escola:cat==='amoa'?'Academia de Música de Oliveira de Azeméis':'',docente:'',ano:2025,ini:'',fim:'',dias:'',horas:22,desc:0,fich:''},extra||{})}
+// ano letivo de uma data (setembro a agosto)
+const anoDe=iso=>{const d=pd(iso);return d.getMonth()>=8?d.getFullYear():d.getFullYear()-1};
+// um período que atravesse 31 de agosto é dividido por anos letivos
+function partirPorAno(r){const out=[];let a=r.ini;while(a&&a<=r.fim){const Y=anoDe(a),endY=`${Y+1}-08-31`,b=r.fim<endY?r.fim:endY;out.push({...r,ini:a,fim:b,ano:Y});a=addDia(b,1)}return out}
+const dmY=(dd,mm,Y)=>{const y=(+mm>=9)?Y:Y+1;return`${y}-${String(mm).padStart(2,'0')}-${String(dd).padStart(2,'0')}`};
+// Declarações com texto: modelo da DGAE (SIGHRE) e modelo antigo da DREN/DGEstE
+function lerTexto(lines){const t=lines.join(' ').replace(/\t/g,' ').replace(/\s+/g,' '),rows=[];
+  const docente=(/docente (.+?) portador/.exec(t)||[])[1]||'',escola=((/no[\/(]a\)? (.+?), tendo exercido/.exec(t)||/na "(.+?)"/.exec(t)||[])[1]||'').trim();
+  const re=/(\d{4})\/(\d{4})\D{0,120}?(\d{2})-(\d{2})\s+(\d{2})-(\d{2})\s+(\d{1,2}[,.]\d{1,3})\s+(\d+)\s+(\d+)\s+(\d+)\s+(\d+)\s+(\d+)\s+(Sim|Não)/g;let m;
+  while(m=re.exec(t)){const Y=+m[1];rows.push({docente,escola,ini:dmY(m[3],m[4],Y),fim:dmY(m[5],m[6],Y),horas:parseFloat(m[7].replace(',','.')),desc:(+m[9])+(+m[11]),fonte:'texto'})}
+  const re2=/(\d{2})-(\d{2})-(\d{4})\s+(\d{2})-(\d{2})-(\d{4})\s+(\d{1,2})\s*h\s*:\s*(\d{1,2})\s*m\s+(\d+)\s+(\d+)\s+(\d+)/g;
+  while(m=re2.exec(t))rows.push({docente,escola,ini:`${m[3]}-${m[2]}-${m[1]}`,fim:`${m[6]}-${m[5]}-${m[4]}`,horas:+m[7]+(+m[8])/60,desc:(+m[9])+(+m[11]),fonte:'texto'});
+  return{rows,len:t.length}}
+const PROMPT_DECL=`Estas imagens são páginas de declarações portuguesas de tempo de serviço docente (DGAE/SIGHRE, DREN, DGEstE ou declarações das próprias escolas). Leia as tabelas e responda só com um array JSON, um objeto por linha da tabela:
+[{"pagina":1,"docente":"Nome do docente","escola":"Nome da escola","inicio":"AAAA-MM-DD","fim":"AAAA-MM-DD","horas_semanais":17.5,"faltas_injustificadas":0,"dias_licenca_sem_vencimento":0}]
+Regras: "pagina" é o número da imagem (a primeira é 1). Quando o início e o fim vêm só como DD-MM, use a coluna "Ano Letivo" AAAA/AAAA: meses de setembro a dezembro são do primeiro ano, de janeiro a agosto do segundo. Horas como "19h:0m" são 19; "13,000" é 13. Uma linha por cada linha da tabela, mesmo que o ano se repita (grupos de recrutamento diferentes). Ignore faltas justificadas, dias de férias e dias de licença com vencimento. Se uma página não tiver tabela de tempo de serviço, não ponha linhas dela. Não invente valores: se não conseguir ler um campo, use null.`;
+async function paginaImagem(page){const vp0=page.getViewport({scale:1}),scale=Math.min(2.2,1500/vp0.width),vp=page.getViewport({scale});const cv=document.createElement('canvas');cv.width=vp.width;cv.height=Math.round(vp.height*.78);
+  const cx=cv.getContext('2d');cx.fillStyle='#fff';cx.fillRect(0,0,cv.width,cv.height);await page.render({canvasContext:cx,viewport:vp}).promise;return await new Promise(r=>cv.toBlob(r,'image/jpeg',.85))}
+async function lerImagens(imgs,msg){const sample=window.claude&&window.claude.use?await window.claude.use('sample'):null;if(!sample)throw{code:'sem_claude'};
+  const lim=await sample.limits().catch(()=>null),max=Math.max(1,Math.min(4,lim?.images?.maxCount||0));if(!lim?.images)throw{code:'images_unavailable'};
+  const out=[];for(let i=0;i<imgs.length;i+=max){const lote=imgs.slice(i,i+max);msg(`A pedir ao Claude que leia as páginas digitalizadas (${Math.min(i+max,imgs.length)} de ${imgs.length})…`);
+    const r=await sample.json(PROMPT_DECL,{images:lote.map(x=>x.blob),modelTier:'default'});
+    (Array.isArray(r)?r:[]).forEach(o=>{const p=lote[(+o.pagina||1)-1]||lote[0];const okd=v=>typeof v==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(v);if(!okd(o.inicio)||!okd(o.fim))return;
+      out.push({docente:String(o.docente||''),escola:String(o.escola||''),ini:o.inicio,fim:o.fim,horas:Number(o.horas_semanais)||22,desc:(Number(o.faltas_injustificadas)||0)+(Number(o.dias_licenca_sem_vencimento)||0),fonte:'Claude',fich:p.fich+' · p. '+p.n})})}
+  return out}
+const nomeOk=(a,b)=>{const A=norm(a).split(/\s+/).filter(w=>w.length>2),B=norm(b);return!A.length||!B||A.filter(w=>B.includes(w)).length>=Math.min(2,A.length)};
+async function tsUpload(cat,files){files=[...files].filter(f=>/pdf$/i.test(f.type)||/\.pdf$/i.test(f.name));if(!files.length)return;const ts=tsOf(S),msg=t=>{$('tsMsg').style.color='';$('tsMsg').textContent=t};
+  msg(`A ler ${files.length} ${files.length===1?'ficheiro':'ficheiros'}…`);const rows=[],imgs=[],bad=[];
+  for(const f of files){try{const lib=await getPdfjs(),doc=await lib.getDocument({data:new Uint8Array(await f.arrayBuffer())}).promise;
+      for(let i=1;i<=doc.numPages;i++){const pg=await doc.getPage(i),r=lerTexto(linesFromItems((await pg.getTextContent()).items));
+        if(r.rows.length)r.rows.forEach(x=>rows.push({...x,fich:f.name+(doc.numPages>1?' · p. '+i:'')}));else imgs.push({blob:await paginaImagem(pg),fich:f.name,n:i})}
+    }catch(e){bad.push(f.name)}}
+  let avisoImg='';
+  if(imgs.length){try{rows.push(...await lerImagens(imgs,msg))}catch(e){avisoImg=e.code==='not_granted'?' Não autorizou o Claude a ler as páginas digitalizadas.':e.code==='sem_claude'||e.code==='images_unavailable'?' As páginas digitalizadas (imagens) não são lidas automaticamente: preencha essas linhas à mão na tabela.':e.code==='rate_limited'?' O Claude está ocupado: tente as páginas digitalizadas daqui a pouco.':' Não foi possível ler as páginas digitalizadas.';
+      imgs.forEach(p=>rows.push({fich:p.fich+' · p. '+p.n,lido:false,fonte:'manual'}))}}
+  let novas=0,rep=0,outro=0;const key=d=>[norm(d.escola).slice(0,25),d.ini,d.fim,Math.round(num(d.horas)*10)].join('|');
+  const ex=new Set(ts.decl.filter(d=>d.ini).map(key));
+  rows.forEach(r=>{(r.ini&&r.fim?partirPorAno(r):[r]).forEach(x=>{if(x.ini&&ex.has(key(x))){rep++;return}if(x.ini)ex.add(key(x));
+    if(x.docente&&S.nome&&!nomeOk(S.nome,x.docente))outro++;ts.decl.push(tsNew(cat,{...x,escola:x.escola||(cat==='amoa'?'Academia de Música de Oliveira de Azeméis':''),ano:x.ano||(x.ini?anoDe(x.ini):2025),lido:x.fonte!=='manual'}));novas++})});
+  render();$('tsMsg').style.color=bad.length||avisoImg||outro?'var(--coral)':'var(--teal)';
+  $('tsMsg').textContent=`${novas} ${novas===1?'linha de declaração acrescentada':'linhas de declaração acrescentadas'}`+(rep?`; ${rep} repetida${rep>1?'s':''} (já estava${rep>1?'m':''} na tabela) não ${rep>1?'foram contadas':'foi contada'}`:'')+'. Confirme cada linha na tabela.'+(outro?` Atenção: ${outro} ${outro===1?'linha é':'linhas são'} de outro docente.`:'')+avisoImg+(bad.length?` Não consegui abrir: ${bad.join(', ')}.`:'')}
+$('tsBand').addEventListener('change',e=>{const t=e.target;
+  if(t.dataset.up){tsUpload(t.dataset.up,t.files);t.value='';return}
+  if(t.id==='tsContr'){tsOf(S).contr=t.value;render();return}if(t.id==='tsSind'){tsOf(S).sind=t.checked;render();return}
+  if(t.dataset.ts){const d=tsOf(S).decl[+t.dataset.i];if(!d)return;d[t.dataset.ts]=t.dataset.ts==='ano'?+t.value:t.value;d.lido=false;render()}});
+$('tsBand').addEventListener('click',e=>{const b=e.target.closest('[data-tsr]');if(b){tsOf(S).decl.splice(+b.dataset.tsr,1);render()}});
+$('tsAdd').addEventListener('click',()=>{tsOf(S).decl.push(tsNew('o50'));render()});
+['dragover','dragenter'].forEach(ev=>$('tsUps').addEventListener(ev,e=>{const u=e.target.closest('.up');if(u){e.preventDefault();u.classList.add('over')}}));
+['dragleave','drop'].forEach(ev=>$('tsUps').addEventListener(ev,e=>{const u=e.target.closest('.up');if(u){e.preventDefault();u.classList.remove('over');if(ev==='drop')tsUpload(u.dataset.cat,e.dataTransfer.files)}}));
+
+// mesma atividade = mesmo dia, mesma entrada e mesma saída
+const sk=x=>[x.data,x.ent,x.sai].join('|');
+const sessKeys=acts=>{const k=new Set();(acts||[]).forEach(a=>(a.sess||[]).forEach(x=>k.add(sk(x))));return k};
+const remOf=t=>(t&&t.uid&&REM[t.uid]&&Array.isArray(REM[t.uid].items))?REM[t.uid].items:[];
+// ---- Google Forms → Google Sheets (respostas dos professores) ----
+const GS='Google Sheets';
+const sheetIdOf=t=>{t=String(t||'').trim();const m=/\/spreadsheets\/d\/([A-Za-z0-9_-]{20,})/.exec(t);return m?m[1]:(/^[A-Za-z0-9_-]{20,}$/.test(t)?t:'')};
+const valuesOf=p=>{if(!p)return null;if(typeof p==='string'){try{p=JSON.parse(p)}catch(e){return null}}if(Array.isArray(p.values))return p.values;
+  if(Array.isArray(p)&&p.every(Array.isArray))return p;for(const k in p){if(p[k]&&typeof p[k]==='object'){const v=valuesOf(p[k]);if(v)return v}}return null};
+const gfDate=v=>{v=String(v||'').trim();let m=/^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(v);if(m)return`${m[1]}-${m[2].padStart(2,'0')}-${m[3].padStart(2,'0')}`;
+  m=/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2,4})/.exec(v);if(!m)return'';let d=+m[1],mo=+m[2],y=+m[3];if(y<100)y+=2000;if(mo>12&&d<=12){const t=d;d=mo;mo=t}return`${y}-${String(mo).padStart(2,'0')}-${String(d).padStart(2,'0')}`};
+const gfTime=v=>{v=String(v||'').trim();const m=/(\d{1,2})[:h](\d{2})/.exec(v);if(!m)return'';let h=+m[1];if(/pm/i.test(v)&&h<12)h+=12;if(/am/i.test(v)&&h===12)h=0;return String(h).padStart(2,'0')+':'+m[2]};
+let GF={rows:[],estado:'',lido:null};
+async function gfVerificar(){const id=sheetIdOf(G.gfSheet);if(!id){GF.estado='Cole o link da folha de respostas do formulário.';renderGF();return}
+  const mcp=window.claude&&window.claude.use?await window.claude.use('mcp'):null;
+  if(!mcp){GF.estado='A ligação ao Google Sheets só funciona com a calculadora aberta no claude.ai.';renderGF();return}
+  GF.estado='A ler as respostas do formulário…';renderGF();
+  try{const meta=await mcp.callTool(GS,'get_spreadsheet',{spreadsheetId:id,fields:['sheets.properties.title']});
+    const pm=typeof meta.payload==='string'?JSON.parse(meta.payload):meta.payload;const title=(pm&&pm.sheets&&pm.sheets[0]&&pm.sheets[0].properties&&pm.sheets[0].properties.title)||'Sheet1';
+    const r=await mcp.callTool(GS,'get_values',{spreadsheetId:id,range:`'${title.replace(/'/g,"''")}'!A1:Z5000`},{cache:false});
+    const vals=valuesOf(r.payload)||[];if(!vals.length){GF.rows=[];GF.estado='A folha ainda não tem respostas.';GF.lido=Date.now();renderGF();return}
+    const H=vals[0].map(h=>norm(h)),col=(...ws)=>H.findIndex(h=>ws.some(w=>h.includes(w)));
+    const c={ts:col('carimbo','timestamp','data/hora'),nome:col('nome'),act:col('atividade','actividade'),dia:col('dia','data da'),ent:col('entrada'),sai:col('saida')};
+    if(c.nome<0||c.dia<0||c.ent<0||c.sai<0){GF.estado='Não encontrei as colunas Nome completo, Dia, Hora de entrada e Hora de saída na folha. Confirme os nomes das perguntas do formulário.';renderGF();return}
+    GF.rows=vals.slice(1).map((v,i)=>{const o={linha:i+2,ts:c.ts>=0?String(v[c.ts]||''):'',nome:String(v[c.nome]||'').trim(),desc:c.act>=0?String(v[c.act]||'').trim()||'Atividade':'Atividade',data:gfDate(v[c.dia]),ent:gfTime(v[c.ent]),sai:gfTime(v[c.sai])};
+      o.key=[o.ts,norm(o.nome),o.data,o.ent,o.sai].join('|');return o}).filter(o=>o.nome&&o.data&&o.ent&&o.sai);
+    GF.lido=Date.now();GF.estado='';renderGF()}
+  catch(e){const m={server_not_connected:'O Google Sheets não está ligado: ligue-o em claude.ai › Definições › Conectores.',needs_reauth:'A ligação ao Google Sheets expirou: volte a ligá-la em claude.ai › Definições › Conectores.',not_in_manifest:'Não autorizou a calculadora a ler o Google Sheets.',approval_required:'É preciso autorizar a calculadora a ler o Google Sheets: carregue de novo em Verificar.',tool_error:'O Google Sheets recusou o pedido: confirme o link da folha e que a conta ligada tem acesso a ela.',server_unavailable:'O Google Sheets não respondeu: tente daqui a pouco.'};
+    GF.estado=m[e&&e.code]||'Não foi possível ler a folha ('+((e&&e.code)||'erro')+').';renderGF()}}
+const gfPend=()=>{const done=new Set(G.gfDone||[]);return GF.rows.filter(o=>!done.has(o.key))};
+function gfTarget(nome){const idx=L.findIndex(t=>norm(t.nome)===norm(nome));if(idx>=0)return idx===editIdx?{t:S,idx}:{t:L[idx],idx};if(editIdx<0&&norm(S.nome)===norm(nome))return{t:S,idx:-1};return null}
+function gfValidar(keys){const ok=[],dup=[],sem=[];G.gfDone=G.gfDone||[];
+  gfPend().filter(o=>keys.includes(o.key)).forEach(o=>{const g=gfTarget(o.nome);if(!g){sem.push(o.nome);return}
+    const t=g.t;t.acts=t.acts||[];const kz=sessKeys(t.acts.concat(remOf(t))),s={data:o.data,ent:o.ent,sai:o.sai};
+    if(kz.has(sk(s))){dup.push(o);G.gfDone.push(o.key);return}
+    let a=t.acts.find(x=>x.form&&norm(x.desc)===norm(o.desc));if(a)a.sess.push(s);else t.acts.push({id:'gf'+mkid(),desc:o.desc,prof:true,form:true,sess:[s]});
+    G.gfDone.push(o.key);ok.push(o);if(g.idx>=0&&t===S)L[g.idx].acts=JSON.parse(JSON.stringify(S.acts))});
+  GF.estado=(ok.length?`${ok.length} ${ok.length===1?'período validado':'períodos validados'}.`:'')+(dup.length?` ${dup.length} já estava${dup.length>1?'m':''} registado${dup.length>1?'s':''} (mesmo dia e hora) e não ${dup.length>1?'foram contados':'foi contado'}.`:'')+(sem.length?` Sem ficha na lista: ${[...new Set(sem)].join(', ')}. Guarde primeiro a ficha com o mesmo nome.`:'');render()}
+function gfRecusar(keys){G.gfDone=(G.gfDone||[]).concat(keys);GF.estado=`${keys.length} ${keys.length===1?'período recusado':'períodos recusados'}.`;render()}
+function renderGF(){const box=$('gfList');if(!box)return;$('gfSheet').value=G.gfSheet||'';$('gfEstado').textContent=GF.estado||(GF.lido?`Lido às ${new Date(GF.lido).toLocaleTimeString('pt-PT',{hour:'2-digit',minute:'2-digit'})}.`:'');
+  const p=gfPend();if(!GF.lido){box.innerHTML='';return}
+  if(!p.length){box.innerHTML='<p class="empty">Não há atividades novas por validar.</p>';return}
+  const g={};p.forEach(o=>{(g[o.nome]=g[o.nome]||[]).push(o)});
+  box.innerHTML=Object.keys(g).sort().map(n=>{const tem=!!gfTarget(n),rows=g[n].sort((a,b)=>(a.data+a.ent).localeCompare(b.data+b.ent));
+    return`<div style="border-top:1px solid var(--line);padding:10px 0"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center"><b>${esc(n)}</b>${tem?'':'<span class="hint" style="color:var(--coral)">sem ficha na lista</span>'}<span><button type="button" class="sm" data-gfv="${esc(rows.map(o=>o.key).join('\n'))}"${tem?'':' disabled'}>Validar todas (${rows.length})</button></span></div>
+      ${rows.map(o=>`<div style="display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:center;padding:6px 0;font-size:14px"><span>${esc(o.desc)}<span class="hint"> · ${esc(dataPT(o.data))} · ${esc(o.ent)}–${esc(o.sai)} · ${fmt(dur(o.ent,o.sai))}</span></span><button type="button" class="ghost sm" data-gfv="${esc(o.key)}"${tem?'':' disabled'}>Validar</button><button type="button" class="ghost sm" data-gfr="${esc(o.key)}">Recusar</button></div>`).join('')}</div>`}).join('')}
+$('gfBtn').addEventListener('click',()=>{G.gfSheet=$('gfSheet').value.trim();persist();gfVerificar()});
+$('gfSheet').addEventListener('change',e=>{G.gfSheet=e.target.value.trim();persist()});
+$('gfList').addEventListener('click',e=>{const v=e.target.closest('[data-gfv]'),r=e.target.closest('[data-gfr]');if(v)gfValidar(v.dataset.gfv.split('\n'));if(r)gfRecusar([r.dataset.gfr])});
+
+// ---- importar mensagens da aplicação "Registo de atividades AMOA" ----
+const unb64=t=>{t=t.replace(/-/g,'+').replace(/_/g,'/');while(t.length%4)t+='=';return new TextDecoder().decode(Uint8Array.from(atob(t),c=>c.charCodeAt(0)))};
+const okT=t=>/^\d{1,2}:\d{2}$/.test(t||''),okD=t=>/^\d{4}-\d{2}-\d{2}$/.test(t||'');
+function importar(txt){
+  const res=[],re=/#AMOA1:([A-Za-z0-9_-]+)#/g;let m,n=0;
+  while(m=re.exec(txt)){n++;let d;try{d=JSON.parse(unb64(m[1]))}catch(e){res.push('Uma mensagem tem o código danificado: peça ao professor para a reenviar.');continue}
+    const nome=String(d&&d.n||'').trim(),acts=(Array.isArray(d&&d.a)?d.a:[]).map(a=>({id:String(a.id||mkid()).slice(0,40),desc:String(a.desc||'Atividade').slice(0,200),prof:true,
+      sess:(Array.isArray(a.sess)?a.sess:[]).filter(x=>okD(x.data)&&okT(x.ent)&&okT(x.sai)).map(x=>({data:x.data,ent:x.ent,sai:x.sai}))})).filter(a=>a.sess.length);
+    const idx=L.findIndex(t=>norm(t.nome)===norm(nome)),cur=editIdx<0&&norm(S.nome)===norm(nome);
+    if(idx<0&&!cur){res.push(`${nome||'Sem nome'}: não há nenhum professor com este nome na lista. Guarde primeiro a ficha com o nome igual e importe de novo.`);continue}
+    const alvo=(idx>=0&&idx===editIdx)||idx<0?S:L[idx];alvo.acts=alvo.acts||[];let novas=0,min=0,rep=0;
+    const kz=sessKeys(alvo.acts.concat(remOf(alvo)));let sd=0;acts.forEach(a=>{if(alvo.acts.some(x=>x.id===a.id)){rep++;return}const ss=a.sess.filter(x=>!kz.has(sk(x)));sd+=a.sess.length-ss.length;if(!ss.length){rep++;return}a.sess=ss;ss.forEach(x=>kz.add(sk(x)));alvo.acts.push(a);novas++;min+=actMin(a)});
+    if(idx>=0&&idx===editIdx)L[idx].acts=JSON.parse(JSON.stringify(S.acts));
+    res.push(`${alvo.nome}: ${novas} ${novas===1?'atividade importada':'atividades importadas'} (${fmt(min)})`+(rep?` · ${rep} já ${rep===1?'estava registada':'estavam registadas'}`:'')+(sd?` · ${sd} ${sd===1?'período repetido (mesmo dia e hora) não foi contado':'períodos repetidos (mesmo dia e hora) não foram contados'}`:''));}
+  if(!n)res.push('Não encontrei nenhuma mensagem da aplicação. Cole a mensagem completa, com a linha que começa por #AMOA1.');
+  return res;
+}
+$('impBtn').addEventListener('click',()=>{const r=importar($('impTxt').value);render();$('impRes').innerHTML=r.map(x=>`<div>${esc(x)}</div>`).join('');if(r.some(x=>/importad/.test(x)))$('impTxt').value=''});
+$('copyApp').addEventListener('click',()=>copy(location.origin+'/registo','Link para os professores copiado.'));$('regUrl').textContent=location.origin+'/registo';
+
+// ---- link para os professores (db + user) ----
+const norm=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase();
+const remLabel=uid=>PN[uid]||(REM[uid]&&REM[uid].nome)||'Professor';
+function renderLink(){
+  $('impBox').hidden=PROF;$('gfBox').hidden=true;try{renderPend()}catch(e){}
+  if(true){$('linkBox').hidden=true;return}
+  $('linkBox').hidden=false;const ids=Object.keys(REM);
+  $('uidSel').innerHTML='<option value="">— sem ligação —</option>'+ids.map(u=>{const n=(REM[u].items||[]).length,nm=REM[u].nome&&norm(REM[u].nome)!==norm(PN[u])?' ('+REM[u].nome+')':'';return`<option value="${esc(u)}"${S.uid===u?' selected':''}>${esc(remLabel(u)+nm)} · ${n} ${n===1?'atividade':'atividades'}</option>`}).join('');
+  $('uidHint').textContent=!ids.length?'Ainda nenhum professor registou atividades pelo link.':S.uid&&REM[S.uid]?`Ligado: as atividades registadas por ${remLabel(S.uid)} contam no saldo desta ficha.`:'Escolha a conta deste professor para juntar as atividades que ele registou.';
+}
+function autoLink(){const all=[S,...L];all.forEach(t=>{if(t.uid||!t.nome)return;const m=Object.keys(REM).filter(u=>norm(PN[u])===norm(t.nome)||norm(REM[u].nome)===norm(t.nome));if(m.length===1&&!all.some(o=>o!==t&&o.uid===m[0]))t.uid=m[0]})}
+$('uidSel').addEventListener('change',e=>{S.uid=e.target.value||'';if(editIdx>=0&&L[editIdx])L[editIdx].uid=S.uid;render()});
+$('copyLink').addEventListener('click',()=>copy("https://claude.ai/artifact/AHpkvDMUxXe679tipr5VmT#atividades",'Link copiado.'));
+function syncProf(){if(!profRef)return;const body={nome:$('profNome').value.trim(),items:JSON.parse(JSON.stringify(S.acts||[])),atualizado:new Date().toISOString()};
+  $('profStat').textContent='A guardar…';
+  wchain=wchain.then(()=>profRef.set(body)).then(()=>{$('profStat').textContent='Guardado. A direção já vê as suas atividades.'}).catch(e=>{$('profStat').textContent=e&&e.code==='invalid_argument'?'Não tem permissão para registar. Peça à direção acesso de Contributor ao link.':'Não foi possível guardar. Tente outra vez.'})}
+let nmT=null;$('profNome').addEventListener('input',()=>{clearTimeout(nmT);nmT=setTimeout(syncProf,800)});
+window.addEventListener('hashchange',()=>{if(location.hash==='#atividades'&&!PROF)location.reload()});
+(async()=>{
+  if(!window.claude||!window.claude.use)return;
+  let user=null,db=null;try{[user,db]=await Promise.all([window.claude.use('user'),window.claude.use('db')])}catch(e){}
+  USR=user;
+  let admin=false;try{admin=user?!!(await user.canEdit()):true}catch(e){admin=true}
+  PROF=location.hash==='#atividades'||(!!user&&!admin);
+  if(PROF){
+    document.body.classList.add('prof');$('h1').textContent='Registo de atividades · AMOA';
+    document.querySelector('header .lede').textContent='Registe aqui as suas atividades externas (concertos, captação de alunos, apresentações, audições), com os dias e as horas de entrada e saída. Só você e a direção veem as suas atividades.';
+    $('usoTitle').textContent='As minhas atividades';$('usoLede').hidden=true;$('profBox').hidden=false;
+    S=Object.assign(blank(),{acts:[]});resetDraft();render();
+    const id=user?await user.id():null;
+    if(!db||!id){$('profWho').textContent='Para registar atividades tem de entrar na sua conta Claude com o email convidado pela direção.';$('addAct').disabled=true;return}
+    let cw=null;try{cw=await user.can('data.write')}catch(e){}
+    if(cw===false){$('profWho').textContent='A sua conta só tem acesso de leitura. Para registar atividades, peça à direção acesso de Contributor (é preciso ser membro da organização Claude da AMOA).';$('addAct').disabled=true;return}
+    UID=id;DBX=db;profRef=db.doc('atividades/'+id);
+    try{const me=await user.me();$('profWho').textContent='Entrou como '+String((me&&me.name)||'professor').replace(/\.+$/,'')+'.'}catch(e){$('profWho').textContent='Sessão iniciada.'}
+    $('profStat').textContent='A carregar…';const tm=setTimeout(()=>{$('profStat').textContent='Não foi possível carregar as suas atividades. Verifique a ligação.'},10000);
+    profRef.onSnapshot(sn=>{if(!sn.metadata.fromCache)clearTimeout(tm);const d=sn.exists?sn.data():{};profData=d||{};
+      if(!sn.metadata.hasPendingWrites){S.acts=Array.isArray(d&&d.items)?JSON.parse(JSON.stringify(d.items)):[];if(document.activeElement!==$('profNome'))$('profNome').value=(d&&d.nome)||'';render()}
+      if(!sn.metadata.fromCache&&$('profStat').textContent==='A carregar…')$('profStat').textContent=''},e=>{clearTimeout(tm);$('profStat').textContent='Sem acesso ao registo de atividades.'});
+    return;
+  }
+  if(!db)return;DBX=db;
+  db.collection('atividades').onSnapshot(async sn=>{const n={};sn.docs.forEach(d=>{if(d.exists)n[d.id]=d.data()});REM=n;
+    try{if(user){const ps=await user.profiles(Object.keys(n));PN={};for(const k in ps)PN[k]=(ps[k]&&ps[k].name)||''}}catch(e){}
+    autoLink();render()},()=>{});
+})();
+
+G.tab=G.tab||'2025';setTab(G.tab);$('tabSal').value=G.tab;nivelOpts();
+$('expAll').addEventListener('click',()=>{read();copy(JSON.stringify({tipo:'amoa-backup',v:1,S,L,editIdx,G}),'Cópia de segurança copiada: guarde-a num ficheiro de texto.')});
+fill();render();
+// ---- base de dados da AMOA (Supabase) ----
+// estado/geral: calendário, professor aberto, ordem da lista · professores/<pid>: um registo por professor
+// atividades_pendentes: atividades enviadas pelos professores na página /registo
+const SB_URL='https://alnnjuseidqavtlnfolf.supabase.co',SB_KEY='sb_publishable_MOvX9YqFHWkJV-JT5zjBMQ_j9Z5n5uL';
+const sb=window.supabase?window.supabase.createClient(SB_URL,SB_KEY):null;
+const CLIENT='c'+mkid();
+let cloudOn=false,syncT=null,syncing=false,syncAgain=false,ME=null,remoteT=null;const lastW={};
+const cloudMsg=(t,c)=>{const el=$('cloud');if(el){el.textContent=t;el.style.color=c||''}};
+const ensurePids=()=>{L.forEach(t=>{if(!t.pid)t.pid=mkid()});if(editIdx>=0&&L[editIdx])S.pid=L[editIdx].pid};
+const sbErr=r=>{if(r&&r.error)throw r.error;return r};
+function scheduleSync(){if(!cloudOn)return;clearTimeout(syncT);cloudMsg('A guardar…');syncT=setTimeout(()=>{syncT=null;doSync()},1200)}
+async function doSync(){if(!cloudOn)return;if(syncing){syncAgain=true;return}syncing=true;
+  try{ensurePids();const ordem=L.map(t=>t.pid),gj=JSON.stringify({G,S,editIdx,ordem}),agora=new Date().toISOString();
+    if(lastW.geral!==gj){sbErr(await sb.from('estado').upsert({id:'geral',data:JSON.parse(gj),atualizado:agora,atualizado_por:CLIENT}));lastW.geral=gj}
+    const vivos=new Set(),mud=[];L.forEach((t,i)=>{vivos.add(t.pid);const j=JSON.stringify(t)+'|'+i;if(lastW['p:'+t.pid]!==j)mud.push({pid:t.pid,data:JSON.parse(JSON.stringify(t)),ordem:i,atualizado:agora,atualizado_por:CLIENT,_j:j})});
+    if(mud.length){sbErr(await sb.from('professores').upsert(mud.map(({_j,...r})=>r)));mud.forEach(r=>lastW['p:'+r.pid]=r._j)}
+    const mortos=Object.keys(lastW).filter(k=>k.startsWith('p:')&&!vivos.has(k.slice(2))).map(k=>k.slice(2));
+    if(mortos.length){sbErr(await sb.from('professores').delete().in('pid',mortos));mortos.forEach(p=>delete lastW['p:'+p])}
+    cloudMsg('Guardado na base de dados ✓ · disponível noutros computadores','var(--teal)')}
+  catch(e){cloudMsg('Não foi possível guardar na base de dados; os dados ficam neste navegador e volto a tentar.','var(--coral)');setTimeout(scheduleSync,8000)}
+  finally{syncing=false;if(syncAgain){syncAgain=false;scheduleSync()}}}
+function aplicarNuvem(geral,profs){const byId={};profs.forEach(r=>{if(r&&r.data){const t=r.data;t.pid=r.pid;byId[r.pid]=t}});
+  const ordem=Array.isArray(geral.ordem)?geral.ordem:Object.keys(byId);
+  L=ordem.map(id=>byId[id]).filter(Boolean).concat(Object.values(byId).filter(t=>!ordem.includes(t.pid)));
+  if(geral.G)G=Object.assign({Y:curY(),anos:{}},geral.G);S=Object.assign(blank(),geral.S||{});editIdx=typeof geral.editIdx==='number'&&geral.editIdx<L.length?geral.editIdx:-1;
+  lastW.geral=JSON.stringify({G,S,editIdx,ordem:L.map(t=>t.pid)});L.forEach((t,i)=>{lastW['p:'+t.pid]=JSON.stringify(t)+'|'+i});
+  try{localStorage.setItem(KEY,JSON.stringify({S,L,editIdx,G}))}catch(e){}
+  setTab(G.tab||'2025');$('tabSal').value=G.tab||'2025';nivelOpts();resetDraft();fill();render()}
+async function lerNuvem(){const [g,ps]=await Promise.all([sb.from('estado').select('data').eq('id','geral').maybeSingle(),sb.from('professores').select('pid,data,ordem').order('ordem')]);sbErr(g);sbErr(ps);return{geral:g.data&&g.data.data,profs:ps.data||[]}}
+async function iniciarNuvem(){
+  cloudMsg('A ligar à base de dados…');
+  try{const r=await lerNuvem();
+    if(r.geral){aplicarNuvem(r.geral,r.profs);cloudOn=true;cloudMsg('Dados carregados da base de dados ✓','var(--teal)')}
+    else{cloudOn=true;ensurePids();cloudMsg('A copiar os dados deste navegador para a base de dados…');await doSync()}
+    // alterações feitas noutro computador chegam aqui
+    const remoto=p=>{const n=p.new||{};if(n.atualizado_por===CLIENT)return;clearTimeout(remoteT);remoteT=setTimeout(async()=>{if(syncT||syncing){remoteT=setTimeout(()=>remoto(p),2000);return}
+      try{const r2=await lerNuvem();if(!r2.geral)return;const j=JSON.stringify({G:r2.geral.G,S:r2.geral.S,editIdx:r2.geral.editIdx,ordem:r2.geral.ordem});
+        const pj=r2.profs.map(x=>JSON.stringify(Object.assign(x.data||{},{pid:x.pid}))).join('\n'),lj=L.map(t=>JSON.stringify(t)).join('\n');if(j===lastW.geral&&pj===lj)return;
+        aplicarNuvem(r2.geral,r2.profs);cloudMsg('Atualizado com alterações feitas noutro computador ✓','var(--teal)')}catch(e){}},700)};
+    sb.channel('amoa-calc').on('postgres_changes',{event:'*',schema:'public',table:'estado'},remoto).on('postgres_changes',{event:'*',schema:'public',table:'professores'},remoto)
+      .on('postgres_changes',{event:'*',schema:'public',table:'atividades_pendentes'},()=>carregarPendentes()).subscribe();
+  }catch(e){cloudMsg('Não foi possível ligar à base de dados: os dados ficam neste navegador.','var(--coral)')}
+  carregarPendentes();carregarDirecao()}
+
+// ---- atividades enviadas pelos professores (/registo) ----
+let PEND=[],pendMsg='';
+async function carregarPendentes(){if(!sb)return;const r=await sb.from('atividades_pendentes').select('*').eq('estado','pendente').order('criado');
+  if(r.error){$('pendEstado').textContent='Não foi possível ler as atividades enviadas.';return}PEND=r.data||[];renderPend()}
+function renderPend(){const box=$('pendList');$('pendEstado').textContent=pendMsg;
+  if(!PEND.length){box.innerHTML='<p class="empty">Não há atividades novas por validar.</p>';return}
+  const g={};PEND.forEach(o=>{(g[o.nome]=g[o.nome]||[]).push(o)});
+  box.innerHTML=Object.keys(g).sort((a,b)=>a.localeCompare(b,'pt')).map(n=>{const tem=!!gfTarget(n),rows=g[n];
+    return`<div style="border-top:1px solid var(--line);padding:10px 0"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center"><b>${esc(n)}</b>${tem?'':'<span class="hint" style="color:var(--coral)">sem ficha na lista com este nome</span>'}<button type="button" class="sm" data-pv="${esc(rows.map(o=>o.id).join(' '))}"${tem?'':' disabled'}>Validar todas (${rows.length})</button></div>
+      ${rows.map(o=>{const ss=Array.isArray(o.sessoes)?o.sessoes:[],m=ss.reduce((t,x)=>t+dur(x.ent,x.sai),0);return`<div style="display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:center;padding:6px 0;font-size:14px"><span>${esc(o.atividade)} · <b>${fmt(m)}</b><span class="hint" style="display:block">${ss.map(x=>`${esc(dataPT(x.data))} ${esc(x.ent)}–${esc(x.sai)}`).join('; ')}</span></span><button type="button" class="ghost sm" data-pv="${esc(o.id)}"${tem?'':' disabled'}>Validar</button><button type="button" class="ghost sm" data-pr="${esc(o.id)}">Recusar</button></div>`}).join('')}</div>`}).join('')}
+async function tratarPend(ids,estado){const r=await sb.from('atividades_pendentes').update({estado,tratado:new Date().toISOString(),tratado_por:(ME&&ME.email)||''}).in('id',ids);if(r.error)throw r.error}
+async function validarPend(ids){const ok=[],dup=[],sem=[],feitos=[];
+  PEND.filter(o=>ids.includes(o.id)).forEach(o=>{const g=gfTarget(o.nome);if(!g){sem.push(o.nome);return}
+    const t=g.t;t.acts=t.acts||[];const id='sb'+o.id;if(t.acts.some(x=>x.id===id)){dup.push(o);feitos.push(o.id);return}
+    const kz=sessKeys(t.acts.concat(remOf(t))),ss=(o.sessoes||[]).map(x=>({data:x.data,ent:x.ent,sai:x.sai})).filter(x=>!kz.has(sk(x)));
+    if(!ss.length){dup.push(o);feitos.push(o.id);return}
+    t.acts.push({id,desc:o.atividade,prof:true,sess:ss});ok.push(o);feitos.push(o.id);if(g.idx>=0&&t===S)L[g.idx].acts=JSON.parse(JSON.stringify(S.acts))});
+  if(feitos.length){try{await tratarPend(feitos,'validada')}catch(e){pendMsg='Não foi possível marcar as atividades como validadas. Tente outra vez.';render();renderPend();return}}
+  PEND=PEND.filter(o=>!feitos.includes(o.id));
+  pendMsg=(ok.length?`${ok.length} ${ok.length===1?'atividade validada':'atividades validadas'}.`:'')+(dup.length?` ${dup.length} já ${dup.length>1?'estavam registadas':'estava registada'} (mesmo dia e hora) e não ${dup.length>1?'foram contadas':'foi contada'}.`:'')+(sem.length?` Sem ficha na lista: ${[...new Set(sem)].join(', ')}. Guarde primeiro a ficha com o mesmo nome.`:'');
+  render();renderPend()}
+$('pendList').addEventListener('click',async e=>{const v=e.target.closest('[data-pv]'),r=e.target.closest('[data-pr]');
+  if(v){v.disabled=true;await validarPend(v.dataset.pv.split(' '))}
+  if(r){r.disabled=true;try{await tratarPend([r.dataset.pr],'recusada');PEND=PEND.filter(o=>o.id!==r.dataset.pr);pendMsg='Atividade recusada.'}catch(err){pendMsg='Não foi possível recusar. Tente outra vez.'}renderPend()}});
+$('pendReload').addEventListener('click',()=>{pendMsg='';carregarPendentes()});
+
+// ---- importar dados (do claude.ai ou de uma cópia de segurança) ----
+$('impAllOpen').addEventListener('click',()=>{$('impAllBox').hidden=false;$('impAllTxt').focus()});
+$('impAllCancel').addEventListener('click',()=>{$('impAllBox').hidden=true;$('impAllTxt').value='';$('impAllMsg').textContent=''});
+$('impAllBtn').addEventListener('click',()=>{let d;try{d=JSON.parse($('impAllTxt').value.trim())}catch(e){$('impAllMsg').textContent='O texto colado não é válido: copie-o de novo, completo.';return}
+  if(!d||d.tipo!=='amoa-backup'||!Array.isArray(d.L)){$('impAllMsg').textContent='Estes dados não vêm da calculadora AMOA.';return}
+  if(!confirm(`Substituir os dados atuais por ${d.L.length} ${d.L.length===1?'professor':'professores'} importados?`))return;
+  L=d.L.map(t=>Object.assign(blank(),t));G=Object.assign({Y:curY(),anos:{}},d.G||{});S=Object.assign(blank(),d.S||{});editIdx=typeof d.editIdx==='number'&&d.editIdx<L.length?d.editIdx:-1;
+  ensurePids();setTab(G.tab||'2025');$('tabSal').value=G.tab||'2025';nivelOpts();resetDraft();fill();render();
+  $('impAllTxt').value='';$('impAllBox').hidden=true;flash(`${L.length} ${L.length===1?'professor importado':'professores importados'}.`)});
+
+// ---- acesso da direção ----
+async function carregarDirecao(){const r=await sb.from('admin_emails').select('email').order('email');if(r.error)return;
+  const me=(ME&&ME.email||'').toLowerCase();
+  $('dirList').innerHTML=(r.data||[]).map(x=>`<div class="fp" style="grid-template-columns:minmax(0,1fr) auto"><span>${esc(x.email)}${x.email===me?' <span class="tag">a sua conta</span>':''}</span>${x.email===me?'':`<button type="button" class="ghost sm" data-dr="${esc(x.email)}">Retirar</button>`}</div>`).join('')}
+$('dirAdd').addEventListener('click',async()=>{const e=$('dirEmail').value.trim().toLowerCase();if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)){$('dirMsg').textContent='Escreva um email válido.';return}
+  const r=await sb.from('admin_emails').insert({email:e});$('dirMsg').textContent=r.error?(r.error.code==='23505'?'Esse email já tem acesso.':'Não foi possível acrescentar.'):'Acrescentado.';if(!r.error)$('dirEmail').value='';carregarDirecao()});
+$('dirList').addEventListener('click',async e=>{const b=e.target.closest('[data-dr]');if(!b||!confirm(`Retirar o acesso a ${b.dataset.dr}?`))return;const r=await sb.from('admin_emails').delete().eq('email',b.dataset.dr);$('dirMsg').textContent=r.error?'Não foi possível retirar.':'Acesso retirado.';carregarDirecao()});
+
+// ---- entrada com conta ----
+const authMsg=(t,c)=>{$('authMsg').textContent=t;$('authMsg').style.color=c||''};
+const traduz=e=>{const m=String(e&&e.message||'');return /Invalid login/i.test(m)?'Email ou palavra-passe errados.':/not confirmed/i.test(m)?'Ainda não confirmou o email: abra a mensagem que recebeu e carregue no link.':/already registered/i.test(m)?'Já existe uma conta com este email: carregue em Entrar.':/at least|Password should/i.test(m)?'A palavra-passe tem de ter pelo menos 8 caracteres.':/rate limit|security purposes/i.test(m)?'Demasiadas tentativas: espere um minuto e tente de novo.':/fetch|network/i.test(m)?'Sem ligação à base de dados: verifique a internet.':'Não foi possível: '+m};
+let arrancou=false;
+async function aposEntrar(session){if(!session){$('auth').hidden=false;$('logout').hidden=true;$('who').textContent='';$('authOut').hidden=true;return}
+  ME=session.user;$('who').textContent=ME.email;$('logout').hidden=false;
+  const r=await sb.rpc('sou_direcao');
+  if(r.error||!r.data){$('auth').hidden=false;$('authOut').hidden=false;authMsg(r.error?'Não foi possível verificar o acesso. Tente de novo.':`A conta ${ME.email} não tem acesso de direção. Peça a um membro da direção para a acrescentar em "Acesso da direção".`,'var(--coral)');return}
+  $('auth').hidden=true;document.body.style.overflow='';authMsg('');
+  if(!arrancou){arrancou=true;iniciarNuvem()}}
+if(!sb){authMsg('Não foi possível carregar a ligação à base de dados. Verifique a internet e recarregue a página.','var(--coral)')}
+else{
+  document.body.style.overflow='hidden';
+  $('authForm').addEventListener('submit',async e=>{e.preventDefault();authMsg('A entrar…');const r=await sb.auth.signInWithPassword({email:$('authEmail').value.trim(),password:$('authPass').value});if(r.error)authMsg(traduz(r.error),'var(--coral)')});
+  $('authUp').addEventListener('click',async()=>{const email=$('authEmail').value.trim(),password=$('authPass').value;if(!email||password.length<8){authMsg('Escreva o email e uma palavra-passe com pelo menos 8 caracteres.','var(--coral)');return}
+    authMsg('A criar a conta…');const r=await sb.auth.signUp({email,password,options:{emailRedirectTo:location.origin}});
+    if(r.error)authMsg(traduz(r.error),'var(--coral)');else if(!r.data.session)authMsg('Conta criada. Enviámos um email de confirmação: abra-o, carregue no link e depois entre aqui.','var(--teal)')});
+  $('authReset').addEventListener('click',async()=>{const email=$('authEmail').value.trim();if(!email){authMsg('Escreva primeiro o seu email.','var(--coral)');return}
+    const r=await sb.auth.resetPasswordForEmail(email,{redirectTo:location.origin});authMsg(r.error?traduz(r.error):'Se a conta existir, recebe um email para escolher uma nova palavra-passe.',r.error?'var(--coral)':'var(--teal)')});
+  const sair=async()=>{await sb.auth.signOut();location.reload()};
+  $('authOut').addEventListener('click',sair);$('logout').addEventListener('click',sair);
+  sb.auth.onAuthStateChange((ev,session)=>{
+    if(ev==='PASSWORD_RECOVERY'){setTimeout(async()=>{const p=prompt('Escolha a nova palavra-passe (mínimo 8 caracteres):');if(p&&p.length>=8){const r=await sb.auth.updateUser({password:p});alert(r.error?traduz(r.error):'Palavra-passe alterada.')}},0);}
+    if(ev==='INITIAL_SESSION'||ev==='SIGNED_IN'||ev==='SIGNED_OUT')setTimeout(()=>aposEntrar(session),0)});
+}
+}
+</script>
+</body>
+</html>

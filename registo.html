@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Registo de atividades AMOA</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;700&family=Spectral:wght@500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#16110f);--panel:light-dark(#f7f3f2,#211a18);--line:light-dark(#e3dad8,#3a2f2c);--ink:light-dark(#1d1514,#f3ecea);--mute:light-dark(#6c5e5b,#b5a6a2);--wine:light-dark(#7a1f3d,#e0839f);--teal:light-dark(#2f6f73,#79c1c4);--coral:light-dark(#d9573a,#ff8a6b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Libre Franklin",system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:680px;margin:0 auto;padding:clamp(20px,4vw,48px) 16px 64px}
+h1,h2{font-family:Spectral,Georgia,serif;font-weight:600;line-height:1.08;margin:0;text-wrap:balance}
+h1{font-size:clamp(30px,6vw,42px)}h2{font-size:22px;margin:0 0 8px}
+.lede{color:var(--mute);margin:8px 0 22px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:16px}
+label{display:block;font-weight:500;font-size:14px;margin:0 0 4px}
+input{font:inherit;font-size:16px;width:100%;min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--ink)}
+input:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+button{font:inherit;font-size:15px;font-weight:600;min-height:44px;padding:8px 16px;border-radius:9px;border:1px solid var(--wine);background:var(--wine);color:var(--bg);cursor:pointer}
+button.ghost{background:transparent;color:var(--wine)}button.sm{min-height:36px;padding:4px 10px;font-size:14px}
+button:disabled{opacity:.5;cursor:default}
+.hint{font-size:13px;color:var(--mute);margin-top:4px}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;align-items:center}
+.srow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 10px;align-items:end;padding:12px 0;border-top:1px solid var(--line)}
+.srow .d{grid-column:span 2}.srow .info{font-weight:600;text-align:right;padding-bottom:6px;white-space:nowrap}.srow .info small{display:block;font-weight:400;color:var(--mute);font-size:13px;white-space:normal}
+.srow.bad input{border-color:var(--coral)}
+.item{padding:12px 0;border-top:1px solid var(--line);display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+.item b{display:block}.item .days{font-size:13px;color:var(--mute)}
+.item .h{font-weight:700;white-space:nowrap;text-align:right}
+.tot{display:flex;justify-content:space-between;align-items:baseline;border-top:2px solid var(--ink);padding-top:10px;margin-top:4px}
+.big{font-family:Spectral,Georgia,serif;font-size:34px;color:var(--wine);white-space:nowrap}
+.empty{color:var(--mute);font-size:14px;padding:8px 0}
+pre{white-space:pre-wrap;word-break:break-word;background:var(--bg);border:1px solid var(--line);border-radius:9px;padding:10px;font-size:13px;max-height:220px;overflow:auto}
+.st{font-weight:600;font-size:14px;margin-top:10px}
+</style>
+<script src="/vendor/supabase.min.js"></script>
+</head>
+<body>
+<div class="wrap">
+<h1>Registo de atividades · AMOA</h1>
+<p class="lede">Registe as suas atividades externas (concertos, captação de alunos, apresentações, audições) com os dias e as horas de entrada e saída. No fim, carregue em "Enviar à direção": as atividades seguem diretamente para a direção, que as valida.</p>
+
+<div class="card">
+<label for="nome">O seu nome completo</label>
+<input id="nome" autocomplete="name" placeholder="Ex.: Miguel Pais">
+<div class="hint">Escreva-o como aparece no horário do MuSA: é assim que a direção o identifica.</div>
+</div>
+
+<div class="card">
+<h2 id="fTitle">Nova atividade</h2>
+<label for="desc">Atividade</label>
+<input id="desc" placeholder="Ex.: Concerto de Natal" maxlength="200">
+<div id="sess" style="margin-top:6px"></div>
+<div class="acts"><button type="button" class="ghost sm" id="addSess">Adicionar período</button><button type="button" class="ghost sm" id="nextDay">Adicionar dia seguinte</button></div>
+<div class="hint" id="sessTot" style="margin-top:10px"></div>
+<div class="acts"><button type="button" id="save">Registar atividade</button><button type="button" class="ghost" id="cancel" hidden>Cancelar edição</button></div>
+</div>
+
+<div class="card">
+<h2>As minhas atividades por enviar</h2>
+<div id="list"></div>
+<div class="acts"><button type="button" id="send">Enviar à direção</button></div>
+<div id="stMsg" class="st" role="status"></div>
+<div id="out" hidden style="margin-top:14px">
+<div class="hint" style="margin-bottom:6px">Se o envio continuar a falhar, copie esta mensagem e mande-a à direção por email ou WhatsApp (o código no fim não pode ser alterado):</div>
+<pre id="msgTxt"></pre>
+<div class="acts"><button type="button" class="ghost sm" id="copy">Copiar mensagem</button><button type="button" class="ghost sm" id="markSent">Já enviei por email: passar para "Enviadas"</button></div>
+<div class="hint" id="copyMsg" role="status"></div>
+</div>
+</div>
+
+<div class="card">
+<h2>Enviadas</h2>
+<div id="sent"></div>
+</div>
+<p class="hint">Os dados ficam neste aparelho até os enviar. Direção: <a href="/">entrar na calculadora</a>.</p>
+</div>
+
+<script>
+{
+const SB_URL='https://alnnjuseidqavtlnfolf.supabase.co',SB_KEY='sb_publishable_MOvX9YqFHWkJV-JT5zjBMQ_j9Z5n5uL';
+const sb=window.supabase?window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:false}}):null;
+const $=id=>document.getElementById(id);
+const KEY='amoa-registo-v1';
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=m=>{const t=Math.round(Math.max(0,m||0));return Math.floor(t/60)+'h'+String(t%60).padStart(2,'0')};
+const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const hoje=()=>iso(new Date());
+const addDia=(s,n)=>{const d=new Date(s+'T12:00');d.setDate(d.getDate()+n);return iso(d)};
+const dataPT=s=>{const d=new Date(s+'T12:00');return isNaN(d)?'—':d.toLocaleDateString('pt-PT',{weekday:'short',day:'2-digit',month:'2-digit',year:'numeric'})};
+const hm=t=>{const m=/^(\d{1,2}):(\d{2})/.exec(t||'');return m?(+m[1])*60+(+m[2]):NaN};
+const hh=t=>{const m=/^(\d{1,2}):(\d{2})/.exec(t||'');return m?m[1].padStart(2,'0')+':'+m[2]:t};
+const dur=(e,s)=>{const a=hm(e),b=hm(s);if(isNaN(a)||isNaN(b))return 0;let d=b-a;if(d<0)d+=1440;return d};
+const periodo=e=>{const a=hm(e);return isNaN(a)?'':a<780?'manhã':a<1140?'tarde':'noite'};
+const actMin=a=>(a.sess||[]).reduce((t,s)=>t+dur(s.ent,s.sai),0);
+const mkid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+let st={nome:'',pend:[],sent:[]};
+try{const d=JSON.parse(localStorage.getItem(KEY)||'null');if(d)st=Object.assign(st,d)}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
+const newSess=()=>({data:hoje(),ent:'09:00',sai:''});
+let D={desc:'',sess:[newSess()],edit:-1};
+
+function drawDraft(soft,err){
+  if(!soft)$('sess').innerHTML=D.sess.map((s,i)=>`<div class="srow" data-row="${i}"><div class="d"><label for="sd${i}">Dia</label><input id="sd${i}" type="date" data-i="${i}" data-k="data" value="${esc(s.data)}"></div><div class="info" id="si${i}"></div><div><label for="se${i}">Entrada</label><input id="se${i}" type="time" data-i="${i}" data-k="ent" value="${esc(s.ent)}"></div><div><label for="ss${i}">Saída</label><input id="ss${i}" type="time" data-i="${i}" data-k="sai" value="${esc(s.sai)}"></div><button type="button" class="ghost sm" data-sr="${i}">Remover</button></div>`).join('');
+  let tot=0;D.sess.forEach((s,i)=>{const m=dur(s.ent,s.sai);tot+=m;const el=$('si'+i);if(el)el.innerHTML=m?`${fmt(m)}<small>${periodo(s.ent)}${hm(s.sai)<hm(s.ent)?' · até ao dia seguinte':''}</small>`:'<small>—</small>';
+    const r=$('sess').querySelector(`[data-row="${i}"]`);if(r)r.classList.toggle('bad',!!err&&(!s.data||!s.ent||!s.sai||!m))});
+  const dias=new Set(D.sess.filter(s=>s.data&&dur(s.ent,s.sai)).map(s=>s.data)).size;
+  $('sessTot').textContent=`Total desta atividade: ${fmt(tot)} em ${dias} ${dias===1?'dia':'dias'}`;
+  $('desc').value=D.desc;$('fTitle').textContent=D.edit>=0?'Editar atividade':'Nova atividade';$('save').textContent=D.edit>=0?'Guardar alterações':'Registar atividade';$('cancel').hidden=D.edit<0;
+}
+const itemHTML=(a,btns)=>{const g={};(a.sess||[]).forEach(s=>{(g[s.data]=g[s.data]||[]).push(s)});
+  const det=Object.keys(g).sort().map(d=>`<div>${esc(dataPT(d))} · ${g[d].sort((x,y)=>hm(x.ent)-hm(y.ent)).map(s=>`${esc(s.ent)}–${esc(s.sai)}`).join(', ')}</div>`).join('');
+  return`<div class="item"><div><b>${esc(a.desc)}</b><div class="days">${det}</div></div><div class="h">${fmt(actMin(a))}${btns?`<div class="acts" style="margin-top:6px;justify-content:flex-end">${btns}</div>`:''}</div></div>`};
+function draw(){
+  $('nome').value=$('nome').value||st.nome;
+  const tp=st.pend.reduce((t,a)=>t+actMin(a),0);
+  $('list').innerHTML=st.pend.length?st.pend.map((a,i)=>itemHTML(a,`<button type="button" class="ghost sm" data-e="${i}">Editar</button><button type="button" class="ghost sm" data-r="${i}">Remover</button>`)).join('')+`<div class="tot"><span>Total por enviar</span><span class="big">${fmt(tp)}</span></div>`:'<p class="empty">Sem atividades por enviar.</p>';
+  $('send').disabled=!st.pend.length;
+  const ts=st.sent.reduce((t,a)=>t+actMin(a),0);
+  $('sent').innerHTML=st.sent.length?st.sent.slice().reverse().map(a=>itemHTML(a,'')).join('')+`<div class="tot"><span>Total enviado</span><span class="big" style="font-size:26px">${fmt(ts)}</span></div>`:'<p class="empty">Ainda não enviou atividades.</p>';
+  drawDraft();save();
+}
+// mensagem de recurso (a calculadora importa-a em "Mensagens antigas")
+const b64=s=>btoa(String.fromCharCode(...new TextEncoder().encode(s))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+function buildMsg(){
+  const nome=$('nome').value.trim();const tot=st.pend.reduce((t,a)=>t+actMin(a),0);
+  const linhas=st.pend.map(a=>`• ${a.desc} (${fmt(actMin(a))}): `+(a.sess||[]).map(s=>`${dataPT(s.data)} ${s.ent}–${s.sai}`).join('; '));
+  const code=b64(JSON.stringify({v:1,n:nome,t:new Date().toISOString(),a:st.pend.map(a=>({id:a.id,desc:a.desc,sess:a.sess}))}));
+  return`Registo de atividades AMOA\nProfessor: ${nome}\n${linhas.join('\n')}\nTotal: ${fmt(tot)}\n\n#AMOA1:${code}#`;
+}
+const msg=(t,c)=>{$('stMsg').textContent=t;$('stMsg').style.color=c||''};
+$('nome').addEventListener('input',e=>{st.nome=e.target.value;save()});
+$('desc').addEventListener('input',e=>{D.desc=e.target.value});
+$('sess').addEventListener('input',e=>{const t=e.target,i=+t.dataset.i;if(!isNaN(i)&&t.dataset.k){D.sess[i][t.dataset.k]=t.value;drawDraft(true)}});
+$('sess').addEventListener('click',e=>{const b=e.target.closest('[data-sr]');if(b){D.sess.splice(+b.dataset.sr,1);if(!D.sess.length)D.sess.push(newSess());drawDraft()}});
+$('addSess').addEventListener('click',()=>{const l=D.sess[D.sess.length-1]||newSess(),ps=hm(l.sai);D.sess.push({data:l.data,ent:isNaN(ps)||ps<780?'14:00':ps<1140?'20:00':l.sai,sai:''});drawDraft()});
+$('nextDay').addEventListener('click',()=>{const l=D.sess[D.sess.length-1]||newSess(),ds=D.sess.map(s=>s.data).filter(Boolean).sort();D.sess.push({data:addDia(ds[ds.length-1]||hoje(),1),ent:l.ent,sai:l.sai});drawDraft()});
+$('save').addEventListener('click',()=>{const v=D.sess.filter(s=>s.data||s.ent||s.sai);
+  if(!v.length||v.length>31||v.some(s=>!s.data||!s.ent||!s.sai||!dur(s.ent,s.sai))){drawDraft(false,true);$('sessTot').textContent=v.length>31?'No máximo 31 períodos por atividade.':'Preencha o dia, a entrada e a saída de cada período.';return}
+  const a={id:(D.edit>=0&&st.pend[D.edit]?.id)||mkid(),desc:D.desc.trim().slice(0,200)||'Atividade',sess:v.map(s=>({data:s.data,ent:hh(s.ent),sai:hh(s.sai)}))};
+  if(D.edit>=0)st.pend[D.edit]=a;else st.pend.push(a);D={desc:'',sess:[newSess()],edit:-1};$('out').hidden=true;msg('');draw()});
+$('cancel').addEventListener('click',()=>{D={desc:'',sess:[newSess()],edit:-1};drawDraft()});
+$('list').addEventListener('click',e=>{const r=e.target.closest('[data-r]'),ed=e.target.closest('[data-e]');
+  if(r){st.pend.splice(+r.dataset.r,1);$('out').hidden=true;draw()}
+  if(ed){const i=+ed.dataset.e,a=st.pend[i];D={desc:a.desc,sess:a.sess.map(s=>({...s})),edit:i};drawDraft();$('desc').scrollIntoView({behavior:'smooth',block:'center'})}});
+$('send').addEventListener('click',async()=>{const nome=$('nome').value.trim();
+  if(nome.length<3){$('nome').focus();$('nome').style.borderColor='var(--coral)';msg('Escreva o seu nome completo antes de enviar.','var(--coral)');return}$('nome').style.borderColor='';
+  if(!sb){msg('Sem ligação à base de dados.','var(--coral)');$('msgTxt').textContent=buildMsg();$('out').hidden=false;return}
+  $('send').disabled=true;msg('A enviar…');
+  const rows=st.pend.map(a=>({nome:nome.slice(0,120),atividade:a.desc.slice(0,200),sessoes:a.sess.map(s=>({data:s.data,ent:hh(s.ent),sai:hh(s.sai)}))}));
+  const r=await sb.from('atividades_pendentes').insert(rows);
+  if(r.error){msg('Não foi possível enviar. Verifique a internet e tente de novo.','var(--coral)');$('msgTxt').textContent=buildMsg();$('out').hidden=false;$('send').disabled=false;return}
+  const n=st.pend.length;st.sent.push(...st.pend.map(a=>({...a,enviado:new Date().toISOString()})));st.pend=[];$('out').hidden=true;draw();
+  msg(`${n===1?'Atividade enviada':n+' atividades enviadas'} à direção ✓`,'var(--teal)')});
+$('copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('msgTxt').textContent);$('copyMsg').textContent='Mensagem copiada.'}catch(e){$('copyMsg').textContent='Não foi possível copiar: selecione o texto acima e copie-o.'}});
+$('markSent').addEventListener('click',()=>{st.sent.push(...st.pend);st.pend=[];$('out').hidden=true;msg('');draw()});
+draw();
+}
+</script>
+</body>
+</html>
