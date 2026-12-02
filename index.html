@@ -555,7 +555,9 @@ $('tabSal').addEventListener('change',e=>{G.tab=e.target.value;setTab(G.tab);niv
 let brush='L',lastIso=null;
 const MESES=['setembro','outubro','novembro','dezembro','janeiro','fevereiro','março','abril','maio','junho','julho','agosto'];
 function nomeCurto(n){const w=String(n||'').trim().split(/\s+/).filter(Boolean);return w.length>1?w[0]+' '+w[w.length-1]:(w[0]||'')}
+function ordenarL(){if(L.length<2)return;const cur=editIdx>=0?L[editIdx]:null;L.sort((x,y)=>String(x.nome||'').trim().localeCompare(String(y.nome||'').trim(),'pt',{sensitivity:'base'}));editIdx=cur?L.indexOf(cur):-1}
 function render(){
+  ordenarL();
   const c=calc(S),a=A();
   {const nc=nomeCurto(S.nome),el=$('nomeTopo');el.hidden=!nc;el.querySelector('b').textContent=nc;el.querySelector('i').textContent=discTexto(S);document.title=nc?nc+' · Calculadora horas AMOA':'Calculadora horas AMOA'}
   $('tipo').textContent=c.Lh>c.ref?'Acumulação de funções: '+nf(c.r*100,1)+'% do completo (regra de três)':c.Lh===c.ref?'Horário completo':'Horário incompleto/parcial: '+nf(c.r*100,1)+'% do completo';
