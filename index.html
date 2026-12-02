@@ -143,7 +143,7 @@ body.prof .band{display:none}body.prof header.band,body.prof #usoBand{display:bl
 .days{font-size:13px;color:var(--mute);margin-top:2px}.days div{white-space:normal}
 pre,.scroll{overflow-x:auto}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}.week{grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}}
-#auth .mbox{width:min(440px,100%);margin-top:8vh}
+#auth .mbox,#pwModal .mbox{width:min(440px,100%);margin-top:8vh}
 .userbar{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:flex-end;font-size:14px;color:var(--mute);margin-bottom:8px}
 textarea{font:inherit;font-size:14px;width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--ink)}
 </style>
@@ -166,7 +166,7 @@ textarea{font:inherit;font-size:14px;width:100%;padding:8px 10px;border:1px soli
 </div>
 </div>
 <header class="band"><div class="wrap">
-<div class="userbar"><span id="who"></span><button type="button" class="ghost sm" id="logout" hidden>Sair</button></div>
+<div class="userbar"><span id="who"></span><button type="button" class="ghost sm" id="pwBtn" hidden>Mudar palavra-passe</button><button type="button" class="ghost sm" id="logout" hidden>Sair</button></div>
 <div id="nomeTopo" class="profnome" aria-live="polite" hidden><small>Professor</small><b></b><i></i></div>
 <h1 id="h1">Horas letivas e não letivas: calculadora AMOA</h1>
 <div id="cloud" class="hint" role="status" style="font-weight:600;margin-top:6px"></div>
@@ -380,6 +380,18 @@ textarea{font:inherit;font-size:14px;width:100%;padding:8px 10px;border:1px soli
 <p class="note">Os dados ficam guardados na base de dados da AMOA (Supabase) e também neste navegador. Esta calculadora aplica uma leitura do texto do CCT e não substitui um parecer jurídico.</p>
 </div></section>
 
+<div id="pwModal" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="pwT">
+<div class="mbox">
+<h2 id="pwT" style="font-size:26px">Escolher palavra-passe</h2>
+<p class="hint" id="pwLede">Escolha uma palavra-passe nova, com pelo menos 8 caracteres.</p>
+<form id="pwForm" autocomplete="on">
+<div class="f"><label for="pw1">Nova palavra-passe</label><input id="pw1" type="password" minlength="8" autocomplete="new-password" required></div>
+<div class="f"><label for="pw2">Repita a nova palavra-passe</label><input id="pw2" type="password" minlength="8" autocomplete="new-password" required></div>
+<div class="acts"><button type="submit" id="pwSave">Guardar palavra-passe</button><button type="button" class="ghost" id="pwCancel">Cancelar</button></div>
+<div id="pwMsg" role="status" style="margin-top:10px;font-size:14px;font-weight:600"></div>
+</form>
+</div>
+</div>
 <div id="ferModal" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="fmTitle">
 <div class="mbox">
 <div class="mhead">
@@ -1197,12 +1209,27 @@ $('dirAdd').addEventListener('click',async()=>{const e=$('dirEmail').value.trim(
   const r=await sb.from('admin_emails').insert({email:e});$('dirMsg').textContent=r.error?(r.error.code==='23505'?'Esse email já tem acesso.':'Não foi possível acrescentar.'):'Acrescentado.';if(!r.error)$('dirEmail').value='';carregarDirecao()});
 $('dirList').addEventListener('click',async e=>{const b=e.target.closest('[data-dr]');if(!b||!confirm(`Retirar o acesso a ${b.dataset.dr}?`))return;const r=await sb.from('admin_emails').delete().eq('email',b.dataset.dr);$('dirMsg').textContent=r.error?'Não foi possível retirar.':'Acesso retirado.';carregarDirecao()});
 
+// ---- palavra-passe: mudar (obrigatório na primeira entrada com palavra-passe provisória) ----
+let pwForcado=false;
+function abrirPw(forcado){pwForcado=!!forcado;$('pwModal').hidden=false;document.body.style.overflow='hidden';$('pwCancel').hidden=pwForcado;$('pwMsg').textContent='';$('pw1').value=$('pw2').value='';
+  $('pwLede').textContent=pwForcado?'Está a usar uma palavra-passe provisória. Antes de continuar, escolha a sua palavra-passe (pelo menos 8 caracteres). Só você a vai conhecer.':'Escolha uma palavra-passe nova, com pelo menos 8 caracteres.';setTimeout(()=>$('pw1').focus(),0)}
+function fecharPw(){$('pwModal').hidden=true;document.body.style.overflow=''}
+$('pwBtn').addEventListener('click',()=>abrirPw(false));$('pwCancel').addEventListener('click',fecharPw);
+$('pwModal').addEventListener('keydown',e=>{if(e.key==='Escape'&&!pwForcado)fecharPw()});
+$('pwForm').addEventListener('submit',async e=>{e.preventDefault();const a=$('pw1').value,b=$('pw2').value,m=$('pwMsg');
+  if(a.length<8){m.style.color='var(--coral)';m.textContent='A palavra-passe tem de ter pelo menos 8 caracteres.';return}
+  if(a!==b){m.style.color='var(--coral)';m.textContent='As duas palavras-passe não são iguais.';return}
+  $('pwSave').disabled=true;m.style.color='';m.textContent='A guardar…';
+  const r=await sb.auth.updateUser({password:a,data:{trocar_pw:false}});$('pwSave').disabled=false;
+  if(r.error){m.style.color='var(--coral)';m.textContent=/different from the old|same/i.test(r.error.message||'')?'Escolha uma palavra-passe diferente da provisória.':traduz(r.error);return}
+  if(r.data&&r.data.user)ME=r.data.user;fecharPw();cloudMsg('Palavra-passe alterada ✓','var(--teal)')});
 // ---- entrada com conta ----
 const authMsg=(t,c)=>{$('authMsg').textContent=t;$('authMsg').style.color=c||''};
 const traduz=e=>{const m=String(e&&e.message||'');return /Invalid login/i.test(m)?'Email ou palavra-passe errados.':/not confirmed/i.test(m)?'Ainda não confirmou o email: abra a mensagem que recebeu e carregue no link.':/already registered/i.test(m)?'Já existe uma conta com este email: carregue em Entrar.':/at least|Password should/i.test(m)?'A palavra-passe tem de ter pelo menos 8 caracteres.':/rate limit|security purposes/i.test(m)?'Demasiadas tentativas: espere um minuto e tente de novo.':/fetch|network/i.test(m)?'Sem ligação à base de dados: verifique a internet.':'Não foi possível: '+m};
 let arrancou=false;
 async function aposEntrar(session){if(!session){$('auth').hidden=false;$('logout').hidden=true;$('who').textContent='';$('authOut').hidden=true;return}
-  ME=session.user;$('who').textContent=ME.email;$('logout').hidden=false;
+  ME=session.user;$('who').textContent=ME.email;$('logout').hidden=false;$('pwBtn').hidden=false;
+  if(ME.user_metadata&&ME.user_metadata.trocar_pw)setTimeout(()=>abrirPw(true),0);
   const r=await sb.rpc('sou_direcao');
   if(r.error){$('auth').hidden=false;$('authOut').hidden=false;authMsg('Não foi possível verificar o acesso. Tente de novo.','var(--coral)');return}
   if(!r.data){const m=await sb.rpc('meu_professor');
