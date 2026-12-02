@@ -26,7 +26,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Libre Frankl
 .alt{background:var(--panel);border-block:1px solid var(--line)}
 h1,h2,h3{font-family:Spectral,Georgia,serif;font-weight:600;line-height:1.08;text-wrap:balance;margin:0}
 h1{font-size:clamp(30px,4vw,44px)}h2{font-size:clamp(24px,2.6vw,32px);margin-bottom:6px}h3{font-size:20px;margin:0 0 8px}
-.lede{color:var(--mute);max-width:70ch;margin:8px 0 0}
+.lede{color:var(--mute);max-width:80ch;margin:8px 0 0;font-size:13.5px;line-height:1.5}
 header.band{border-bottom:1px solid var(--line);padding-bottom:20px}
 .profnome{margin:0 0 14px;padding:10px 16px;border-left:6px solid var(--wine);background:var(--panel);border-radius:0 10px 10px 0;display:inline-block;max-width:100%}
 .profnome[hidden]{display:none}
@@ -42,10 +42,11 @@ label{display:block;font-weight:500;font-size:14px;margin:0 0 4px}
 input,select{font:inherit;font-size:16px;width:100%;min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--ink)}
 input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
 fieldset.disc{border:0;padding:0;margin:0 0 14px;min-width:0}fieldset.disc legend{font-weight:600;padding:0;margin-bottom:6px}
-.pills{display:flex;flex-wrap:wrap;gap:6px}
-.pills label{display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border:1px solid var(--line);border-radius:999px;background:var(--bg);font-size:14px;font-weight:500;cursor:pointer;user-select:none}
-.pills .pill{display:inline-flex;align-items:center;padding:5px 11px;border-radius:999px;font-size:14px;font-weight:600;border:1px solid var(--wine);background:color-mix(in srgb,var(--wine) 12%,var(--bg));color:var(--wine)}
-.pills input{accent-color:var(--wine);width:16px;height:16px;margin:0}
+.pills{display:flex;flex-wrap:wrap;gap:5px;align-items:center}
+.pills label{display:inline-flex;align-items:center;gap:5px;margin:0;padding:2px 9px;line-height:1.4;border:1px solid var(--line);border-radius:999px;background:var(--bg);font-size:13px;font-weight:500;cursor:pointer;user-select:none}
+.pills .pill{display:inline-flex;align-items:center;padding:2px 9px;line-height:1.4;border-radius:999px;font-size:13px;font-weight:600;border:1px solid var(--wine);background:color-mix(in srgb,var(--wine) 12%,var(--bg));color:var(--wine)}
+.pills input{accent-color:var(--wine);width:13px;height:13px;min-height:0;padding:0;margin:0;flex:none}
+.pills button.sm{min-height:24px;padding:1px 9px;font-size:12.5px;border-radius:999px}
 .pills label:has(input:checked){border-color:var(--wine);background:color-mix(in srgb,var(--wine) 12%,var(--bg));color:var(--wine)}
 .pills label:has(input:focus-visible){outline:2px solid var(--wine);outline-offset:2px}
 .profnome i{display:block;font-style:normal;font-size:14px;font-weight:500;color:var(--mute);margin-top:4px}
@@ -429,7 +430,7 @@ function renderDisc(){
     const ck=(grp,x,on)=>`<label><input type="checkbox" data-${grp}="${esc(x)}"${on?' checked':''}>${esc(x)}</label>`;
     v.innerHTML=`<div class="pills" id="discList">${DISC.map(x=>ck('disc',x,S.disc.includes(x))).join('')}</div>
 <div id="instBox"${S.disc.includes('Instrumento')?'':' hidden'}><div class="hint" style="margin:8px 0 4px;font-weight:600">Instrumento</div><div class="pills" id="instList">${INST.map(x=>ck('inst',x,(S.inst||[]).includes(x))).join('')}</div></div>
-<div style="margin-top:8px"><button type="button" class="sm" data-dact="ok"${sel.length?'':' hidden'}>Concluir</button></div>`}
+<div class="pills" style="margin-top:8px"><button type="button" class="sm" data-dact="ok"${sel.length?'':' hidden'}>Concluir</button></div>`}
   $('discHint').textContent=S.discAuto?'Sugerido a partir do horário do MuSA. Confirme e carregue em Guardar.':''}
 $('discBox').addEventListener('click',e=>{const b=e.target.closest('[data-dact]');if(!b)return;discEdit=b.dataset.dact==='edit';renderDisc();if(discEdit)$('discList').querySelector('input')?.focus();else $('discBox').querySelector('[data-dact]')?.focus()});
 $('discBox').addEventListener('change',()=>{S.discAuto=false;S.discManual=true;$('discHint').textContent='';const ok=$('discBox').querySelector('[data-dact="ok"]');if(ok)ok.hidden=!discTexto(S).length});
