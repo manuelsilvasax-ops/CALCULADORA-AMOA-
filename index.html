@@ -335,6 +335,8 @@ textarea{font:inherit;font-size:14px;width:100%;padding:8px 10px;border:1px soli
 <div class="scroll" style="margin-top:14px"><table class="stack" id="tLista"></table></div>
 <div id="impAllBox" hidden class="card" style="margin-top:14px">
 <label for="impAllTxt">Cole aqui os dados copiados no claude.ai (botão "Copiar todos os dados") ou uma cópia de segurança</label>
+<input type="file" id="impAllFile" accept=".json,application/json" style="min-height:auto;padding:8px 0;border:0;background:transparent" aria-label="Escolher ficheiro de dados (.json)">
+<div class="hint" style="margin-bottom:8px">Escolha o ficheiro .json, ou cole o texto abaixo.</div>
 <textarea id="impAllTxt" rows="5" placeholder='{"tipo":"amoa-backup",...}'></textarea>
 <div class="hint">Atenção: substitui a lista de professores, o calendário e o professor aberto pelos dados colados.</div>
 <div class="acts"><button type="button" id="impAllBtn">Importar e substituir</button><button type="button" class="ghost" id="impAllCancel">Cancelar</button><span class="hint" id="impAllMsg" role="status"></span></div>
@@ -1086,6 +1088,7 @@ $('pendReload').addEventListener('click',()=>{pendMsg='';carregarPendentes()});
 // ---- importar dados (do claude.ai ou de uma cópia de segurança) ----
 $('impAllOpen').addEventListener('click',()=>{$('impAllBox').hidden=false;$('impAllTxt').focus()});
 $('impAllCancel').addEventListener('click',()=>{$('impAllBox').hidden=true;$('impAllTxt').value='';$('impAllMsg').textContent=''});
+$('impAllFile').addEventListener('change',async e=>{const f=e.target.files&&e.target.files[0];if(!f)return;try{$('impAllTxt').value=await f.text();$('impAllMsg').textContent=`Ficheiro ${f.name} lido: carregue em Importar e substituir.`}catch(err){$('impAllMsg').textContent='Não foi possível ler o ficheiro.'}e.target.value=''});
 $('impAllBtn').addEventListener('click',()=>{let d;try{d=JSON.parse($('impAllTxt').value.trim())}catch(e){$('impAllMsg').textContent='O texto colado não é válido: copie-o de novo, completo.';return}
   if(!d||d.tipo!=='amoa-backup'||!Array.isArray(d.L)){$('impAllMsg').textContent='Estes dados não vêm da calculadora AMOA.';return}
   if(!confirm(`Substituir os dados atuais por ${d.L.length} ${d.L.length===1?'professor':'professores'} importados?`))return;
