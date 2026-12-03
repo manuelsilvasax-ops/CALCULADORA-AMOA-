@@ -937,12 +937,21 @@ const PROMPT_DECL=`Estas imagens são páginas de declarações portuguesas de t
 Regras: "pagina" é o número da imagem (a primeira é 1). Quando o início e o fim vêm só como DD-MM, use a coluna "Ano Letivo" AAAA/AAAA: meses de setembro a dezembro são do primeiro ano, de janeiro a agosto do segundo. Horas como "19h:0m" são 19; "13,000" é 13. Uma linha por cada linha da tabela, mesmo que o ano se repita (grupos de recrutamento diferentes). Ignore faltas justificadas, dias de férias e dias de licença com vencimento. Se uma página não tiver tabela de tempo de serviço, não ponha linhas dela. Não invente valores: se não conseguir ler um campo, use null.`;
 async function paginaImagem(page){const vp0=page.getViewport({scale:1}),scale=Math.min(2.2,1500/vp0.width),vp=page.getViewport({scale});const cv=document.createElement('canvas');cv.width=vp.width;cv.height=Math.round(vp.height*.78);
   const cx=cv.getContext('2d');cx.fillStyle='#fff';cx.fillRect(0,0,cv.width,cv.height);await page.render({canvasContext:cx,viewport:vp}).promise;return await new Promise(r=>cv.toBlob(r,'image/jpeg',.85))}
-async function lerImagens(imgs,msg){const sample=window.claude&&window.claude.use?await window.claude.use('sample'):null;if(!sample)throw{code:'sem_claude'};
+const blobUrl=b=>new Promise((ok,ko)=>{const fr=new FileReader();fr.onload=()=>ok(fr.result);fr.onerror=ko;fr.readAsDataURL(b)});
+const linhaDecl=(o,p)=>{const okd=v=>typeof v==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(v);if(!okd(o.inicio)||!okd(o.fim))return null;
+  return{docente:String(o.docente||''),escola:String(o.escola||''),ini:o.inicio,fim:o.fim,horas:Number(o.horas_semanais)||22,desc:(Number(o.faltas_injustificadas)||0)+(Number(o.dias_licenca_sem_vencimento)||0),fonte:'Claude',fich:p.fich+' · p. '+p.n}};
+// Fora do claude.ai: a função /api/ler-declaracoes (Vercel AI Gateway) lê as imagens; só a direção a pode usar
+async function lerImagensApi(imgs,msg){const tok=sb&&(await sb.auth.getSession()).data.session?.access_token;if(!tok)throw{code:'sem_claude'};
+  const out=[],max=3;for(let i=0;i<imgs.length;i+=max){const lote=imgs.slice(i,i+max);msg(`A ler as páginas digitalizadas com o Claude (${Math.min(i+max,imgs.length)} de ${imgs.length})…`);
+    const r=await fetch('/api/ler-declaracoes',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+tok},body:JSON.stringify({prompt:PROMPT_DECL,imagens:await Promise.all(lote.map(x=>blobUrl(x.blob)))})});
+    if(!r.ok)throw{code:r.status===403?'not_granted':r.status===429?'rate_limited':'api'};
+    const j=await r.json();(Array.isArray(j.linhas)?j.linhas:[]).forEach(o=>{const x=linhaDecl(o,lote[(+o.pagina||1)-1]||lote[0]);if(x)out.push(x)})}
+  return out}
+async function lerImagens(imgs,msg){const sample=window.claude&&window.claude.use?await window.claude.use('sample'):null;if(!sample)return lerImagensApi(imgs,msg);
   const lim=await sample.limits().catch(()=>null),max=Math.max(1,Math.min(4,lim?.images?.maxCount||0));if(!lim?.images)throw{code:'images_unavailable'};
   const out=[];for(let i=0;i<imgs.length;i+=max){const lote=imgs.slice(i,i+max);msg(`A pedir ao Claude que leia as páginas digitalizadas (${Math.min(i+max,imgs.length)} de ${imgs.length})…`);
     const r=await sample.json(PROMPT_DECL,{images:lote.map(x=>x.blob),modelTier:'default'});
-    (Array.isArray(r)?r:[]).forEach(o=>{const p=lote[(+o.pagina||1)-1]||lote[0];const okd=v=>typeof v==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(v);if(!okd(o.inicio)||!okd(o.fim))return;
-      out.push({docente:String(o.docente||''),escola:String(o.escola||''),ini:o.inicio,fim:o.fim,horas:Number(o.horas_semanais)||22,desc:(Number(o.faltas_injustificadas)||0)+(Number(o.dias_licenca_sem_vencimento)||0),fonte:'Claude',fich:p.fich+' · p. '+p.n})})}
+    (Array.isArray(r)?r:[]).forEach(o=>{const x=linhaDecl(o,lote[(+o.pagina||1)-1]||lote[0]);if(x)out.push(x)})}
   return out}
 const nomeOk=(a,b)=>{const A=norm(a).split(/\s+/).filter(w=>w.length>2),B=norm(b);return!A.length||!B||A.filter(w=>B.includes(w)).length>=Math.min(2,A.length)};
 async function tsUpload(cat,files){files=[...files].filter(f=>/pdf$/i.test(f.type)||/\.pdf$/i.test(f.name));if(!files.length)return;const ts=tsOf(S),msg=t=>{$('tsMsg').style.color='';$('tsMsg').textContent=t};
@@ -952,7 +961,7 @@ async function tsUpload(cat,files){files=[...files].filter(f=>/pdf$/i.test(f.typ
         if(r.rows.length)r.rows.forEach(x=>rows.push({...x,fich:f.name+(doc.numPages>1?' · p. '+i:'')}));else imgs.push({blob:await paginaImagem(pg),fich:f.name,n:i})}
     }catch(e){bad.push(f.name)}}
   let avisoImg='';
-  if(imgs.length){try{rows.push(...await lerImagens(imgs,msg))}catch(e){avisoImg=e.code==='not_granted'?' Não autorizou o Claude a ler as páginas digitalizadas.':e.code==='sem_claude'||e.code==='images_unavailable'?' As páginas digitalizadas (imagens) não são lidas automaticamente: preencha essas linhas à mão na tabela.':e.code==='rate_limited'?' O Claude está ocupado: tente as páginas digitalizadas daqui a pouco.':' Não foi possível ler as páginas digitalizadas.';
+  if(imgs.length){try{rows.push(...await lerImagens(imgs,msg))}catch(e){avisoImg=e.code==='not_granted'?' Só a direção pode pedir a leitura das páginas digitalizadas.':e.code==='sem_claude'||e.code==='images_unavailable'?' As páginas digitalizadas (imagens) não são lidas automaticamente: preencha essas linhas à mão na tabela.':e.code==='rate_limited'?' O Claude está ocupado: tente as páginas digitalizadas daqui a pouco.':' Não foi possível ler as páginas digitalizadas.';
       imgs.forEach(p=>rows.push({fich:p.fich+' · p. '+p.n,lido:false,fonte:'manual'}))}}
   let novas=0,rep=0,outro=0;const key=d=>[norm(d.escola).slice(0,25),d.ini,d.fim,Math.round(num(d.horas)*10)].join('|');
   const ex=new Set(ts.decl.filter(d=>d.ini).map(key));
