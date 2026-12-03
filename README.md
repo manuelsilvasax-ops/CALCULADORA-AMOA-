@@ -1,4 +1,4 @@
-# Calculadora de horas AMOA
+# Gestão pessoal administrativa AMOA
 
 Calculadora de horas letivas e não letivas (CCT CNEF/FENPROF) da AMOA, com banco de horas anual, calendário escolar, férias, tempo de serviço e registo de atividades.
 

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Calculadora horas AMOA</title>
+<title>Gestão pessoal administrativa AMOA</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;700&family=Spectral:wght@500;600&display=swap" rel="stylesheet">
 <style>
@@ -153,7 +153,7 @@ textarea{font:inherit;font-size:14px;width:100%;padding:8px 10px;border:1px soli
 <body>
 <div id="auth" class="modal" role="dialog" aria-modal="true" aria-labelledby="authT">
 <div class="mbox">
-<h2 id="authT" style="font-size:26px">Calculadora AMOA</h2>
+<h2 id="authT" style="font-size:26px">Gestão pessoal administrativa AMOA</h2>
 <p class="hint" style="margin:6px 0 14px">Entre com a sua conta da direção. Os dados ficam guardados na base de dados da AMOA e aparecem em qualquer computador.</p>
 <form id="authForm">
 <div class="f"><label for="authEmail">Email</label><input id="authEmail" type="email" autocomplete="email" required></div>
@@ -168,7 +168,7 @@ textarea{font:inherit;font-size:14px;width:100%;padding:8px 10px;border:1px soli
 <header class="band"><div class="wrap">
 <div class="userbar"><span id="who"></span><button type="button" class="ghost sm" id="pwBtn" hidden>Mudar palavra-passe</button><button type="button" class="ghost sm" id="logout" hidden>Sair</button></div>
 <div id="nomeTopo" class="profnome" aria-live="polite" hidden><small>Professor</small><b></b><i></i></div>
-<h1 id="h1">Horas letivas e não letivas: calculadora AMOA</h1>
+<h1 id="h1">Gestão pessoal administrativa AMOA</h1>
 <div id="cloud" class="hint" role="status" style="font-weight:600;margin-top:6px"></div>
 <p class="lede">Horário completo, incompleto ou parcial, segundo o CCT CNEF/FENPROF (BTE n.º 41, 8 nov. 2026). A componente não letiva de estabelecimento não é presencial: passa para um banco de horas anual, a que se somam as horas dos dias de paragem letiva do ano letivo (setembro a agosto).</p>
 </div></header>
@@ -571,7 +571,7 @@ function ordenarL(){if(L.length<2)return;const cur=editIdx>=0?L[editIdx]:null;L.
 function render(){
   ordenarL();
   const c=calc(S),a=A();
-  {const nc=nomeCurto(S.nome),el=$('nomeTopo');el.hidden=!nc;el.querySelector('b').textContent=nc;el.querySelector('i').textContent=discTexto(S);document.title=nc?nc+' · Calculadora horas AMOA':'Calculadora horas AMOA'}
+  {const nc=nomeCurto(S.nome),el=$('nomeTopo');el.hidden=!nc;el.querySelector('b').textContent=nc;el.querySelector('i').textContent=discTexto(S);document.title=nc?nc+' · Gestão pessoal administrativa AMOA':'Gestão pessoal administrativa AMOA'}
   $('tipo').textContent=c.Lh>c.ref?'Acumulação de funções: '+nf(c.r*100,1)+'% do completo (regra de três)':c.Lh===c.ref?'Horário completo':'Horário incompleto/parcial: '+nf(c.r*100,1)+'% do completo';
   $('bigLbl').textContent=`Banco de horas anual · ${G.Y}/${G.Y+1}`;
   $('bigTotal').textContent=fmt(c.total);
@@ -1137,7 +1137,7 @@ async function iniciarNuvem(){
 let MPP=[],mpMsgTxt='';
 function modoProf(d){MP=true;document.body.classList.add('mp');
   L=[];editIdx=-1;G=Object.assign({Y:curY(),anos:{}},d.G||{});S=Object.assign(blank(),d.p||{},{nivelAuto:false});
-  $('h1').textContent='As minhas horas · AMOA';
+  $('h1').textContent='Gestão pessoal administrativa AMOA';
   document.querySelector('header .lede').textContent='O seu horário e o calendário do ano letivo, só para consulta. Em baixo regista as suas atividades externas (concertos, audições, captação de alunos); a direção valida-as antes de contarem no banco de horas.';
   $('usoTitle').textContent='As minhas atividades';$('aDescLbl').textContent='Registar nova atividade';$('addAct').textContent='Enviar para validação';
   cloudMsg('');resetDraft();fill();render();carregarMinhas()}
