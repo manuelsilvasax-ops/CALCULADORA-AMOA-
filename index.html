@@ -347,7 +347,8 @@ textarea{font:inherit;font-size:14px;width:100%;padding:8px 10px;border:1px soli
 <div class="hint" id="tsRegime" style="max-width:820px;margin-bottom:14px"></div>
 <div class="ups" id="tsUps"></div>
 <div id="tsMsg" role="status" class="hint" style="font-weight:600;margin-top:8px"></div>
-<div class="acts so-dir"><button type="button" class="ghost sm" id="tsAdd">Adicionar declaração à mão</button></div>
+<div class="acts so-dir"><button type="button" class="ghost sm" id="tsAdd">Adicionar declaração à mão</button><button type="button" class="ghost sm" id="tsImpBtn">Importar do Leitor</button><input type="file" id="tsImpFile" accept=".json,application/json" hidden></div>
+<div class="so-dir" id="tsImpBox" hidden style="margin-top:10px;max-width:720px"><label for="tsImpTxt" class="hint">Escolha o ficheiro .json descarregado no Leitor de Declarações AMOA, ou cole aqui o texto copiado:</label><textarea id="tsImpTxt" rows="3" style="width:100%;font:12px ui-monospace,monospace"></textarea><div class="acts"><button type="button" class="sm" id="tsImpOk">Importar texto colado</button><button type="button" class="ghost sm" id="tsImpEsc">Escolher ficheiro…</button></div></div>
 <div class="scroll" style="margin-top:12px"><table id="tsTab" class="tsT"></table></div>
 <div class="two" style="margin-top:22px">
 <div><h3>Resumo por ano letivo</h3><div class="scroll"><table id="tsRes"></table></div></div>
@@ -954,6 +955,12 @@ async function lerImagens(imgs,msg){const sample=window.claude&&window.claude.us
     (Array.isArray(r)?r:[]).forEach(o=>{const x=linhaDecl(o,lote[(+o.pagina||1)-1]||lote[0]);if(x)out.push(x)})}
   return out}
 const nomeOk=(a,b)=>{const A=norm(a).split(/\s+/).filter(w=>w.length>2),B=norm(b);return!A.length||!B||A.filter(w=>B.includes(w)).length>=Math.min(2,A.length)};
+function juntarDecl(cat,rows){const ts=tsOf(S);
+  let novas=0,rep=0,outro=0;const key=d=>[norm(d.escola).slice(0,25),d.ini,d.fim,Math.round(num(d.horas)*10)].join('|');
+  const ex=new Set(ts.decl.filter(d=>d.ini).map(key));
+  rows.forEach(r=>{(r.ini&&r.fim?partirPorAno(r):[r]).forEach(x=>{if(x.ini&&ex.has(key(x))){rep++;return}if(x.ini)ex.add(key(x));
+    if(x.docente&&S.nome&&!nomeOk(S.nome,x.docente))outro++;ts.decl.push(tsNew(x.cat&&TSCOEF[x.cat]!=null?x.cat:cat,{...x,escola:x.escola||((x.cat||cat)==='amoa'?'Academia de Música de Oliveira de Azeméis':''),ano:x.ano||(x.ini?anoDe(x.ini):2025),lido:x.fonte!=='manual'}));novas++})});
+  return{novas,rep,outro}}
 async function tsUpload(cat,files){files=[...files].filter(f=>/pdf$/i.test(f.type)||/\.pdf$/i.test(f.name));if(!files.length)return;const ts=tsOf(S),msg=t=>{$('tsMsg').style.color='';$('tsMsg').textContent=t};
   msg(`A ler ${files.length} ${files.length===1?'ficheiro':'ficheiros'}…`);const rows=[],imgs=[],bad=[];
   for(const f of files){try{const lib=await getPdfjs(),doc=await lib.getDocument({data:new Uint8Array(await f.arrayBuffer())}).promise;
@@ -963,10 +970,7 @@ async function tsUpload(cat,files){files=[...files].filter(f=>/pdf$/i.test(f.typ
   let avisoImg='';
   if(imgs.length){try{rows.push(...await lerImagens(imgs,msg))}catch(e){avisoImg=e.code==='not_granted'?' Só a direção pode pedir a leitura das páginas digitalizadas.':e.code==='sem_claude'||e.code==='images_unavailable'?' As páginas digitalizadas (imagens) não são lidas automaticamente: preencha essas linhas à mão na tabela.':e.code==='rate_limited'?' O Claude está ocupado: tente as páginas digitalizadas daqui a pouco.':' Não foi possível ler as páginas digitalizadas.';
       imgs.forEach(p=>rows.push({fich:p.fich+' · p. '+p.n,lido:false,fonte:'manual'}))}}
-  let novas=0,rep=0,outro=0;const key=d=>[norm(d.escola).slice(0,25),d.ini,d.fim,Math.round(num(d.horas)*10)].join('|');
-  const ex=new Set(ts.decl.filter(d=>d.ini).map(key));
-  rows.forEach(r=>{(r.ini&&r.fim?partirPorAno(r):[r]).forEach(x=>{if(x.ini&&ex.has(key(x))){rep++;return}if(x.ini)ex.add(key(x));
-    if(x.docente&&S.nome&&!nomeOk(S.nome,x.docente))outro++;ts.decl.push(tsNew(cat,{...x,escola:x.escola||(cat==='amoa'?'Academia de Música de Oliveira de Azeméis':''),ano:x.ano||(x.ini?anoDe(x.ini):2025),lido:x.fonte!=='manual'}));novas++})});
+  const{novas,rep,outro}=juntarDecl(cat,rows);
   render();$('tsMsg').style.color=bad.length||avisoImg||outro?'var(--coral)':'var(--teal)';
   $('tsMsg').textContent=`${novas} ${novas===1?'linha de declaração acrescentada':'linhas de declaração acrescentadas'}`+(rep?`; ${rep} repetida${rep>1?'s':''} (já estava${rep>1?'m':''} na tabela) não ${rep>1?'foram contadas':'foi contada'}`:'')+'. Confirme cada linha na tabela.'+(outro?` Atenção: ${outro} ${outro===1?'linha é':'linhas são'} de outro docente.`:'')+avisoImg+(bad.length?` Não consegui abrir: ${bad.join(', ')}.`:'')}
 $('tsBand').addEventListener('change',e=>{const t=e.target;
@@ -974,6 +978,20 @@ $('tsBand').addEventListener('change',e=>{const t=e.target;
   if(t.id==='tsContr'){tsOf(S).contr=t.value;render();return}if(t.id==='tsSind'){tsOf(S).sind=t.checked;render();return}
   if(t.dataset.ts){const d=tsOf(S).decl[+t.dataset.i];if(!d)return;d[t.dataset.ts]=t.dataset.ts==='ano'?+t.value:t.value;d.lido=false;render()}});
 $('tsBand').addEventListener('click',e=>{const b=e.target.closest('[data-tsr]');if(b){tsOf(S).decl.splice(+b.dataset.tsr,1);render()}});
+// ---- Importar do Leitor de Declarações AMOA (ficheiro .json ou texto colado) ----
+function tsImportar(txt,origem){const m=$('tsMsg'),erro=t=>{m.style.color='var(--coral)';m.textContent=t};let o;
+  try{o=JSON.parse(txt)}catch(e){return erro('Esse texto não é um ficheiro do Leitor de Declarações AMOA.')}
+  if(!o||o.formato!=='amoa-declaracoes'||!Array.isArray(o.decl))return erro('Esse ficheiro não é do Leitor de Declarações AMOA.');
+  const okd=v=>typeof v==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(v)&&!isNaN(pd(v));
+  const rows=o.decl.filter(d=>d&&okd(d.ini)&&okd(d.fim)&&d.fim>=d.ini).map(d=>({cat:TSCOEF[d.cat]!=null?d.cat:'o50',docente:String(d.docente||o.docente||'').slice(0,200),escola:String(d.escola||'').slice(0,300),ini:d.ini,fim:d.fim,horas:Math.min(35,Math.max(0,num(d.horas))),desc:Math.max(0,Math.round(num(d.desc))),fonte:d.fonte==='texto'?'texto':'Claude',fich:String(d.fich||origem||'Leitor').slice(0,300)}));
+  if(!rows.length)return erro('O ficheiro não tem declarações com datas.');
+  const{novas,rep,outro}=juntarDecl('o50',rows);$('tsImpBox').hidden=true;$('tsImpTxt').value='';render();
+  m.style.color=outro?'var(--coral)':'var(--teal)';
+  m.textContent=`${novas} ${novas===1?'linha importada':'linhas importadas'} do Leitor`+(rep?`; ${rep} já estava${rep>1?'m':''} na tabela`:'')+'. Confira e carregue em Guardar.'+(outro?` Atenção: ${outro} ${outro===1?'linha é':'linhas são'} de outro docente (${o.docente||'ver ficheiro'}).`:'')}
+$('tsImpBtn').addEventListener('click',()=>{$('tsImpBox').hidden=!$('tsImpBox').hidden;if(!$('tsImpBox').hidden)$('tsImpTxt').focus()});
+$('tsImpEsc').addEventListener('click',()=>$('tsImpFile').click());
+$('tsImpOk').addEventListener('click',()=>tsImportar($('tsImpTxt').value.trim(),'Leitor'));
+$('tsImpFile').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(f)tsImportar(await f.text(),f.name)});
 $('tsAdd').addEventListener('click',()=>{tsOf(S).decl.push(tsNew('o50'));render()});
 ['dragover','dragenter'].forEach(ev=>$('tsUps').addEventListener(ev,e=>{const u=e.target.closest('.up');if(u){e.preventDefault();u.classList.add('over')}}));
 ['dragleave','drop'].forEach(ev=>$('tsUps').addEventListener(ev,e=>{const u=e.target.closest('.up');if(u){e.preventDefault();u.classList.remove('over');if(ev==='drop')tsUpload(u.dataset.cat,e.dataTransfer.files)}}));
