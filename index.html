@@ -160,6 +160,10 @@ textarea{font:inherit;font-size:14px;width:100%;padding:8px 10px;border:1px soli
 .hgCab{height:34px;display:flex;flex-direction:column;justify-content:center;align-items:center;font-weight:600;font-size:13px;border-bottom:1px solid var(--line);margin-bottom:6px}.hgCab span{font-weight:400;font-size:11px;color:var(--mute)}
 .hgCol{position:relative}.hgHoras span{position:absolute;right:6px;transform:translateY(-50%);font-size:11px;color:var(--mute);font-variant-numeric:tabular-nums}.hgLinha{position:absolute;left:0;right:0;border-top:1px dashed var(--line)}
 .hgAula{position:absolute;box-sizing:border-box;margin-left:3px;border-radius:6px;border-left:3px solid var(--c);background:color-mix(in srgb,var(--c) 15%,var(--panel));padding:2px 5px;font-size:11.5px;line-height:1.25;overflow:hidden;display:flex;flex-direction:column}.hgAula b{font-size:11px;font-variant-numeric:tabular-nums}.hgNome{font-weight:600;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.hgAula.curta .hgNome{-webkit-line-clamp:1;font-size:10.5px}.hgAula.curta{padding-block:1px}.hgDisc{color:var(--mute);font-size:10.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.hgAula.tmp{border:1.5px dashed var(--mute);border-left:3px solid var(--c);background:var(--panel)}
+.tsHead{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 20px}.tsHead h2{margin:0}
+.tsVis{display:flex;align-items:center;gap:10px;cursor:pointer;border:1px solid var(--line);border-radius:999px;padding:6px 14px 6px 8px;background:var(--panel);margin:0}.tsVis input{position:absolute;opacity:0;width:1px;height:1px;min-height:0}.tsVis>span:last-child{display:grid;line-height:1.25}.tsVis b{font-size:14px}.tsVis .hint{font-size:12px}
+.tsVisTrack{flex:none;width:40px;height:22px;border-radius:999px;background:var(--line);position:relative;transition:background .15s}.tsVisTrack::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.25);transition:transform .15s}
+.tsVis input:checked+.tsVisTrack{background:var(--teal)}.tsVis input:checked+.tsVisTrack::after{transform:translateX(18px)}.tsVis input:focus-visible+.tsVisTrack{outline:3px solid var(--teal);outline-offset:2px}
 </style>
 <script src="/vendor/supabase.min.js"></script>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
@@ -345,7 +349,7 @@ textarea{font:inherit;font-size:14px;width:100%;padding:8px 10px;border:1px soli
 </div></section>
 
 <section class="band" id="tsBand"><div class="wrap">
-<h2>Tempo de serviço</h2>
+<div class="tsHead"><h2>Tempo de serviço</h2><label class="tsVis so-dir" for="tsVis"><input type="checkbox" id="tsVis" role="switch"><span class="tsVisTrack" aria-hidden="true"></span><span><b id="tsVisTxt">Visível para o professor</b><span class="hint" id="tsVisHint"></span></span></label></div>
 <p class="lede so-prof" id="tsLedeProf">As suas declarações de tempo de serviço, inseridas pela direção, e o tempo contabilizado segundo o CCT. Só para consulta: se faltar alguma declaração ou houver um erro, fale com a direção.</p>
 <p class="lede so-dir">Declarações de tempo de serviço do professor, de 1999/2000 a 2025/2026. As declarações são lidas no Leitor de Declarações AMOA e importadas para aqui. Faltas injustificadas e licenças sem vencimento são descontadas. Conta-se em dias, com no máximo 22 horas semanais por dia somando todas as escolas; acima disso, as horas a mais não contam (a AMOA e os coeficientes mais altos contam primeiro).</p>
 <div class="row" style="margin-top:14px;max-width:720px">
@@ -940,7 +944,7 @@ function calcTS(s){const ts=tsOf(s),out={anos:{},total:0,porCat:{amoa:0,o100:0,o
   return out}
 const nd=v=>(Math.round(v*10)/10).toLocaleString('pt-PT',{maximumFractionDigits:1});
 const amd=d=>{d=Math.round(d);const a=Math.floor(d/365),m=Math.floor((d-a*365)/30),r=d-a*365-m*30;return`${a} ${a===1?'ano':'anos'}, ${m} ${m===1?'mês':'meses'} e ${r} ${r===1?'dia':'dias'}`};
-function renderTS(){const ts=tsOf(S),c=calcTS(S),rg=regime(ts.contr,ts.sind);
+function renderTS(){{const v=S.tsVisivel!==false;$('tsVis').checked=v;$('tsVisTxt').textContent=v?'Visível para o professor':'Oculto para o professor';$('tsVisHint').textContent=v?'O professor consulta esta área na sua conta.':'O professor não vê esta área. Carregue em Guardar para aplicar.';$('tsBand').style.display=MP&&!v?'none':''}const ts=tsOf(S),c=calcTS(S),rg=regime(ts.contr,ts.sind);
   $('tsContr').value=ts.contr||'';$('tsSind').checked=!!ts.sind;
   $('tsRegime').textContent=rg?`Pelo CCT, ${rg.txt}. Use a categoria correspondente nas declarações de outras escolas (salvo acordo diferente no contrato individual).`:'Indique a data de contratação para ver que percentagem o CCT aplica às outras escolas.';
   const opt=(v,arr)=>arr.map(([a,b])=>`<option value="${esc(a)}"${String(v)===String(a)?' selected':''}>${esc(b)}</option>`).join('');
@@ -1008,6 +1012,7 @@ async function tsUpload(cat,files){files=[...files].filter(f=>/pdf$/i.test(f.typ
   $('tsMsg').textContent=`${novas} ${novas===1?'linha de declaração acrescentada':'linhas de declaração acrescentadas'}`+(rep?`; ${rep} repetida${rep>1?'s':''} (já estava${rep>1?'m':''} na tabela) não ${rep>1?'foram contadas':'foi contada'}`:'')+'. Confirme cada linha na tabela.'+(outro?` Atenção: ${outro} ${outro===1?'linha é':'linhas são'} de outro docente.`:'')+avisoImg+(bad.length?` Não consegui abrir: ${bad.join(', ')}.`:'')}
 $('tsBand').addEventListener('change',e=>{const t=e.target;
   if(t.dataset.up){tsUpload(t.dataset.up,t.files);t.value='';return}
+  if(t.id==='tsVis'){S.tsVisivel=t.checked;render();return}
   if(t.id==='tsContr'){tsOf(S).contr=t.value;render();return}if(t.id==='tsSind'){tsOf(S).sind=t.checked;render();return}
   if(t.dataset.ts){const d=tsOf(S).decl[+t.dataset.i];if(!d)return;d[t.dataset.ts]=t.dataset.ts==='ano'?+t.value:t.value;d.lido=false;render()}});
 $('tsBand').addEventListener('click',e=>{const b=e.target.closest('[data-tsr]');if(b){tsOf(S).decl.splice(+b.dataset.tsr,1);render()}});
