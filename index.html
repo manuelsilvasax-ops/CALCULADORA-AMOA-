@@ -816,7 +816,7 @@ function parseMusa(pages){
 }
 function applyMusa(s,r,ficheiro){
   const ref=+s.ref;
-  if(r.nome)s.nome=r.nome;
+  if(r.nome&&!s.nome)s.nome=r.nome;
   if(r.compLet)s.letivas=Math.min(r.compLet,33);
   const a45=r.aulas.filter(conta);
   s.auto=false;s.dur=45;s.blocos=a45.length;
@@ -860,7 +860,11 @@ function getPdfjs(){if(window.pdfjsLib)return Promise.resolve(window.pdfjsLib);
   return pdfLoading=pdfLoading||loadScript(PDFJS+'pdf.min.js').then(()=>loadScript(PDFJS+'pdf.worker.min.js')).then(()=>{const L=window.pdfjsLib;if(!L.GlobalWorkerOptions.workerSrc)L.GlobalWorkerOptions.workerSrc=PDFJS+'pdf.worker.min.js';return L})}
 async function readPdf(file){const lib=await getPdfjs();const doc=await lib.getDocument({data:new Uint8Array(await file.arrayBuffer())}).promise;const pages=[];
   for(let i=1;i<=doc.numPages;i++){const pg=await doc.getPage(i);pages.push(linesFromItems((await pg.getTextContent()).items))}return parseMusa(pages)}
-function teacherFor(nome){const i=nome?L.findIndex(p=>(p.nome||'').trim().toLowerCase()===nome.trim().toLowerCase()):-1;
+// mesmo professor? nomes iguais, ou mesmo primeiro e último nome, ou todas as palavras de um estão no outro ("Ana Cândido" = "Ana Isabel Pereira Cândido")
+function mesmoNome(a,b){const w=t=>normD(t).replace(/[^a-z\s]/g,' ').split(/\s+/).filter(x=>x.length>1&&!['de','da','do','das','dos','e'].includes(x));const A=w(a),B=w(b);if(!A.length||!B.length)return false;
+  if(A.join(' ')===B.join(' '))return true;if(A[0]!==B[0])return false;if(A[A.length-1]===B[B.length-1])return true;const[c,l]=A.length<=B.length?[A,B]:[B,A];return c.length>=2&&c.every(x=>l.includes(x))}
+function teacherFor(nome){if(!nome)return teacherFor0(-1);let i=L.findIndex(p=>normD(p.nome).trim()===normD(nome).trim());if(i<0){const m=L.map((p,k)=>mesmoNome(p.nome,nome)?k:-1).filter(k=>k>=0);if(m.length===1)i=m[0]}return teacherFor0(i)}
+function teacherFor0(i){
   if(i>=0)return{s:Object.assign(blank(),JSON.parse(JSON.stringify(L[i]))),i};
   return{s:Object.assign(blank(),{bc:S.bc,pct:S.pct,ferBase:S.ferBase,fer4:S.fer4,ref:S.ref,artistico:S.artistico}),i:-1}}
 async function importFiles(files){
@@ -868,9 +872,12 @@ async function importFiles(files){
   const msg=$('pdfMsg');msg.style.color='';msg.textContent=`A ler ${files.length>1?files.length+' horários':'o horário'}…`;
   const ok=[],bad=[];
   for(const f of files){try{const r=await readPdf(f);if(!r.aulas.length)throw new Error('sem aulas');
-      const t=teacherFor(r.nome);const res=applyMusa(t.s,r,f.name);
+      let t,aviso='';const aberto=files.length===1&&(editIdx>=0||S.nome);
+      if(aberto&&(!r.nome||!S.nome||mesmoNome(S.nome,r.nome)))t={s:S,i:editIdx,aberto:true};
+      else{t=teacherFor(r.nome);if(aberto&&t.i<0){t={s:S,i:editIdx,aberto:true};aviso=` Atenção: o nome no PDF (${r.nome}) não coincide com ${S.nome}; confirme que é o horário certo.`}}
+      const res=applyMusa(t.s,r,f.name);
       if(files.length>1){if(t.i>=0)L[t.i]=t.s;else L.push(t.s);ok.push(`${t.s.nome||f.name}: ${res.a45} aulas de 45′`)}
-      else{S=t.s;editIdx=t.i;resetDraft();ok.push(`${S.nome||f.name}: ${res.a45} aulas de 45′${res.excl?` (${res.excl} de outra duração não contada${res.excl>1?'s':''})`:''}${t.i>=0?' · professor já existente na lista, carregado':''}. Confirme e carregue em Guardar.`)}
+      else{S=t.s;editIdx=t.i;resetDraft();ok.push(`${S.nome||f.name}: ${res.a45} aulas de 45′${res.excl?` (${res.excl} de outra duração não contada${res.excl>1?'s':''})`:''}${t.aberto?` · horário atualizado em ${S.nome}`:t.i>=0?' · professor já existente na lista, carregado':' · professor novo'}. Confirme e carregue em Guardar.${aviso}`)}
     }catch(e){bad.push(`${f.name}: ${e.message==='sem aulas'?'não encontrei aulas neste PDF':e.message}`)}}
   if(files.length>1&&ok.length){editIdx=L.length-1;S=Object.assign(blank(),JSON.parse(JSON.stringify(L[editIdx])));resetDraft();ok.unshift(`${ok.length} horários importados e guardados na lista.`)}
   fill();render();msg.style.color=bad.length?'var(--coral)':'var(--teal)';msg.textContent=[...ok,...bad].join(' · ');$('pdf').value='';
