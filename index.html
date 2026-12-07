@@ -33,7 +33,7 @@ header.band{border-bottom:1px solid var(--line);padding-bottom:20px}
 body.mp section .wrap.grid{display:block;max-width:760px}
 body.mp #usoBand .two{grid-template-columns:minmax(0,1fr);max-width:760px;margin:0 auto}
 body.mp #frm,body.mp #calendario .calgrid{pointer-events:none}body.mp #frm .profsel{pointer-events:auto}
-body.mp #tsBand .row,body.mp #tsTab{pointer-events:none}body.mp #tsUps input[type=file],body.mp #tsTab button{display:none!important}body.mp #tsUps .up{cursor:default}
+body.mp #tsBand .row,body.mp #tsTab{pointer-events:none}body.mp #tsTab button{display:none!important}
 body.mp [data-dact],body.mp #horClr,body.mp #xAdd,body.mp #tAct button,body.mp #parList button,body.mp #ferList button,body.mp #ferOpen,body.mp #addPar{display:none!important}
 .profnome{margin:0 0 14px;padding:10px 16px;border-left:6px solid var(--wine);background:var(--panel);border-radius:0 10px 10px 0;display:inline-block;max-width:100%}
 .profnome[hidden]{display:none}
@@ -128,6 +128,7 @@ tr.tot td{font-weight:700;border-bottom:0}
 .xrow .xd{grid-column:1/-1}
 body.prof .band{display:none}body.prof header.band,body.prof #usoBand{display:block}body.prof #bancoCol{display:none}body.prof #usoBand .two{grid-template-columns:minmax(0,1fr);max-width:760px;margin:0 auto}
 .tag{display:inline-block;font-size:12px;font-weight:600;padding:1px 8px;border-radius:999px;background:light-dark(#e6f2f2,#1c3434);color:var(--teal);margin-left:6px;vertical-align:1px}
+.leitorBox{border:2px solid var(--wine);border-radius:12px;padding:14px 16px;background:var(--panel);max-width:560px;display:grid;gap:4px}.leitorBox>b{font-size:16px;color:var(--wine)}.leitorBox .acts{margin-top:6px}a.btn{display:inline-flex;align-items:center;font-size:15px;font-weight:600;min-height:44px;padding:8px 16px;border-radius:9px;border:1px solid var(--wine);background:var(--wine);color:var(--bg);text-decoration:none;box-sizing:border-box}a.btn:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
 .ups{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
 @media(max-width:900px){.ups{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:520px){.ups{grid-template-columns:minmax(0,1fr)}}
 .up{border:2px dashed var(--line);border-radius:12px;padding:12px;background:var(--panel)}.up.over{border-color:var(--teal)}
@@ -334,15 +335,15 @@ textarea{font:inherit;font-size:14px;width:100%;padding:8px 10px;border:1px soli
 <section class="band" id="tsBand"><div class="wrap">
 <h2>Tempo de serviço</h2>
 <p class="lede so-prof" id="tsLedeProf">As suas declarações de tempo de serviço, inseridas pela direção, e o tempo contabilizado segundo o CCT. Só para consulta: se faltar alguma declaração ou houver um erro, fale com a direção.</p>
-<p class="lede so-dir">Declarações de tempo de serviço do professor, de 1999/2000 a 2025/2026. Os PDFs da DGAE são lidos diretamente; as páginas digitalizadas (imagens) acrescentam uma linha para preencher à mão. Faltas injustificadas e licenças sem vencimento são descontadas. Conta-se em dias, com no máximo 22 horas semanais por dia somando todas as escolas; acima disso, as horas a mais não contam (a AMOA e os coeficientes mais altos contam primeiro).</p>
+<p class="lede so-dir">Declarações de tempo de serviço do professor, de 1999/2000 a 2025/2026. As declarações são lidas no Leitor de Declarações AMOA e importadas para aqui. Faltas injustificadas e licenças sem vencimento são descontadas. Conta-se em dias, com no máximo 22 horas semanais por dia somando todas as escolas; acima disso, as horas a mais não contam (a AMOA e os coeficientes mais altos contam primeiro).</p>
 <div class="row" style="margin-top:14px;max-width:720px">
 <div class="f"><label for="tsContr">Data de contratação na AMOA</label><input id="tsContr" type="date"></div>
 <div class="f" style="display:flex;align-items:flex-end"><label class="chk" style="margin:0 0 10px"><input type="checkbox" id="tsSind"><span>Sindicalizado num sindicato outorgante do CCT</span></label></div>
 </div>
 <div class="hint" id="tsRegime" style="max-width:820px;margin-bottom:14px"></div>
-<div class="ups" id="tsUps"></div>
+<div class="leitorBox so-dir" id="tsLeitor"><b>Leitor de Declarações AMOA</b><div class="hint">Leia aí os PDFs das declarações, de todas as escolas, e depois traga-as para esta ficha com <b>Importar do Leitor</b>.</div><div class="acts"><a class="btn" href="https://claude.ai/artifact/MttLuvViiaoFEyqbZyxzMr" target="_blank" rel="noopener">Abrir o Leitor de Declarações</a><button type="button" class="ghost" id="tsImpBtn">Importar do Leitor</button></div></div>
 <div id="tsMsg" role="status" class="hint" style="font-weight:600;margin-top:8px"></div>
-<div class="acts so-dir"><button type="button" class="ghost sm" id="tsAdd">Adicionar declaração à mão</button><button type="button" class="ghost sm" id="tsImpBtn">Importar do Leitor</button><input type="file" id="tsImpFile" accept=".json,application/json" hidden></div>
+<div class="acts so-dir"><button type="button" class="ghost sm" id="tsAdd">Adicionar declaração à mão</button><input type="file" id="tsImpFile" accept=".json,application/json" hidden></div>
 <div class="so-dir" id="tsImpBox" hidden style="margin-top:10px;max-width:720px"><label for="tsImpTxt" class="hint">Escolha o ficheiro .json descarregado no Leitor de Declarações AMOA, ou cole aqui o texto copiado:</label><textarea id="tsImpTxt" rows="3" style="width:100%;font:12px ui-monospace,monospace"></textarea><div class="acts"><button type="button" class="sm" id="tsImpOk">Importar texto colado</button><button type="button" class="ghost sm" id="tsImpEsc">Escolher ficheiro…</button></div></div>
 <div class="acts" style="margin-top:12px"><button type="button" class="ghost sm" id="tsVer" aria-expanded="false" aria-controls="tsWrap">Ver declarações</button></div>
 <div class="scroll" id="tsWrap" hidden style="margin-top:12px"><table id="tsTab" class="tsT"></table></div>
@@ -911,7 +912,6 @@ const amd=d=>{d=Math.round(d);const a=Math.floor(d/365),m=Math.floor((d-a*365)/3
 function renderTS(){const ts=tsOf(S),c=calcTS(S),rg=regime(ts.contr,ts.sind);
   $('tsContr').value=ts.contr||'';$('tsSind').checked=!!ts.sind;
   $('tsRegime').textContent=rg?`Pelo CCT, ${rg.txt}. Use a categoria correspondente nas declarações de outras escolas (salvo acordo diferente no contrato individual).`:'Indique a data de contratação para ver que percentagem o CCT aplica às outras escolas.';
-  $('tsUps').innerHTML=TSC.map(([k,n,cf,col])=>{const q=ts.decl.filter(d=>d.cat===k).length;return`<div class="up" data-cat="${k}" style="--c:${col}"><b>${esc(n)}</b><div class="pc">${cf*100}%</div><input type="file" accept="application/pdf,.pdf" multiple data-up="${k}" aria-label="Carregar declarações: ${esc(n)}"><div class="hint">${q} ${q===1?'declaração':'declarações'} · ${nd(c.porCat[k])} dias</div></div>`}).join('');
   const opt=(v,arr)=>arr.map(([a,b])=>`<option value="${esc(a)}"${String(v)===String(a)?' selected':''}>${esc(b)}</option>`).join('');
   const decl=ts.decl.map((d,i)=>({d,i})).sort((x,y)=>(+x.d.ano-+y.d.ano)||String(x.d.ini).localeCompare(String(y.d.ini)));
   $('tsVer').hidden=!decl.length;$('tsVer').textContent=`${TSABERTO?'Esconder':'Ver'} declarações (${decl.length})`;$('tsVer').setAttribute('aria-expanded',TSABERTO);$('tsWrap').hidden=!TSABERTO||!decl.length;
@@ -996,8 +996,6 @@ $('tsImpOk').addEventListener('click',()=>tsImportar($('tsImpTxt').value.trim(),
 $('tsImpFile').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(f)tsImportar(await f.text(),f.name)});
 $('tsAdd').addEventListener('click',()=>{tsOf(S).decl.push(tsNew('o50'));TSABERTO=true;render()});
 $('tsVer').addEventListener('click',()=>{TSABERTO=!TSABERTO;render()});
-['dragover','dragenter'].forEach(ev=>$('tsUps').addEventListener(ev,e=>{const u=e.target.closest('.up');if(u){e.preventDefault();u.classList.add('over')}}));
-['dragleave','drop'].forEach(ev=>$('tsUps').addEventListener(ev,e=>{const u=e.target.closest('.up');if(u){e.preventDefault();u.classList.remove('over');if(ev==='drop')tsUpload(u.dataset.cat,e.dataTransfer.files)}}));
 
 // mesma atividade = mesmo dia, mesma entrada e mesma saída
 const sk=x=>[x.data,x.ent,x.sai].join('|');
