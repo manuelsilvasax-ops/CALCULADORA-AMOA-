@@ -149,6 +149,7 @@ pre,.scroll{overflow-x:auto}
 .userbar{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:flex-end;font-size:14px;color:var(--mute);margin-bottom:8px}
 textarea{font:inherit;font-size:14px;width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--ink)}
 .lista{display:grid;gap:6px;max-width:900px}.lp{background:var(--panel);border:1px solid var(--line);border-radius:10px}.lp.cur{border-color:var(--wine)}.lpTop{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:6px 10px}.lpNome{all:unset;cursor:pointer;font-weight:600;font-size:15px;display:flex;align-items:center;gap:8px;min-height:36px;flex:1 1 200px;min-width:0}.lpNome:focus-visible{outline:2px solid var(--wine);outline-offset:2px;border-radius:4px}.lpSeta{display:inline-block;transition:transform .15s;color:var(--mute)}.lp.open .lpSeta{transform:rotate(90deg)}.lpBt{white-space:nowrap}.lpDet{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px 16px;margin:0;padding:10px 14px 14px;border-top:1px solid var(--line);font-variant-numeric:tabular-nums}.lpDet dt{font-size:12px;color:var(--mute)}.lpDet dd{margin:0}
+.topo{display:flex;justify-content:space-between;align-items:center;gap:8px 16px;flex-wrap:wrap;margin-bottom:10px}.topo .userbar{margin-bottom:0;margin-left:auto}.logo{display:block;width:clamp(150px,22vw,220px);height:auto;background:#fff;border-radius:12px;padding:6px 10px;box-sizing:content-box}.logoAuth{width:180px;margin:0 0 10px;padding:0}
 </style>
 <script src="/vendor/supabase.min.js"></script>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
@@ -156,6 +157,7 @@ textarea{font:inherit;font-size:14px;width:100%;padding:8px 10px;border:1px soli
 <body>
 <div id="auth" class="modal" role="dialog" aria-modal="true" aria-labelledby="authT">
 <div class="mbox">
+<img class="logo logoAuth" src="/logo-amoa.jpg" alt="Academia de Música de Oliveira de Azeméis" width="640" height="376">
 <h2 id="authT" style="font-size:26px">Gestão pessoal administrativa AMOA</h2>
 <p class="hint" style="margin:6px 0 14px">Entre com a sua conta da direção. Os dados ficam guardados na base de dados da AMOA e aparecem em qualquer computador.</p>
 <form id="authForm">
@@ -169,7 +171,7 @@ textarea{font:inherit;font-size:14px;width:100%;padding:8px 10px;border:1px soli
 </div>
 </div>
 <header class="band"><div class="wrap">
-<div class="userbar"><span id="who"></span><button type="button" class="ghost sm" id="pwBtn" hidden>Mudar palavra-passe</button><button type="button" class="ghost sm" id="logout" hidden>Sair</button></div>
+<div class="topo"><img class="logo" src="/logo-amoa.jpg" alt="Academia de Música de Oliveira de Azeméis" width="640" height="376"><div class="userbar"><span id="who"></span><button type="button" class="ghost sm" id="pwBtn" hidden>Mudar palavra-passe</button><button type="button" class="ghost sm" id="logout" hidden>Sair</button></div></div>
 <div id="nomeTopo" class="profnome" aria-live="polite" hidden><small>Professor</small><b></b><i></i></div>
 <h1 id="h1">Gestão pessoal administrativa AMOA</h1>
 <div id="cloud" class="hint" role="status" style="font-weight:600;margin-top:6px"></div>
