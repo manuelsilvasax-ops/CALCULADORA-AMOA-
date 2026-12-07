@@ -249,8 +249,9 @@ textarea{font:inherit;font-size:14px;width:100%;padding:8px 10px;border:1px soli
 <div class="card">
 <h3>Paragens letivas</h3>
 <p class="hint" style="margin-top:0">Dias em que o professor está ao serviço sem horário presencial: as horas desses dias entram no banco. As paragens são da escola; valem para todos os professores.</p>
-<div id="parList"></div>
-<div class="acts"><button type="button" class="ghost sm" id="addPar">Nova paragem</button></div>
+<div class="acts"><button type="button" class="ghost sm" id="parVer" aria-expanded="false" aria-controls="parWrap">Ver paragens</button></div>
+<div id="parWrap" hidden><div id="parList"></div>
+<div class="acts"><button type="button" class="ghost sm" id="addPar">Nova paragem</button></div></div>
 <div class="row" style="margin-top:14px">
 <div class="f"><label for="pct">% do dia creditada no banco</label><input id="pct" type="number" min="0" max="100" step="5" inputmode="numeric"><div class="hint">100% = o dia inteiro</div></div>
 <div class="f"><label for="semanas">Semanas letivas</label><input id="semanas" type="number" min="0" step="0.1" inputmode="decimal"><div class="hint" id="semHint"></div></div>
@@ -469,7 +470,7 @@ try{
 const A=()=>(G.anos[G.Y]=G.anos[G.Y]||seedAno(G.Y));
 let PROF=false,DBX=null,UID=null,REM={},PN={},USR=null,profRef=null,wchain=Promise.resolve(),profData={};
 const mkid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
-const LABERTOS=new Set();let TSABERTO=false;let MP=false;
+const LABERTOS=new Set();let TSABERTO=false,PARABERTO=false;let MP=false;
 const persist=()=>{if(PROF||MP)return;try{localStorage.setItem(KEY,JSON.stringify({S,L,editIdx,G}))}catch(e){}try{scheduleSync()}catch(e){}};
 const ferDir=s=>num(s.ferBase)+(s.fer4?4:0)+(s.fer2?2:0);
 function sugFerias(s,Y){const a=A(),out=[];let d=`${Y+1}-08-31`;const lim=`${Y}-09-01`;while(out.length<ferDir(s)&&d>=lim){if(!isWk(d)&&a.cal[d]?.t!=='H')out.push(d);d=addDia(d,-1)}return out.sort()}
@@ -663,6 +664,7 @@ function monthsHTML(a,fer){
   return h;
 }
 function renderCalRest(c,a){
+  $('parVer').textContent=`${PARABERTO?'Esconder':'Ver'} paragens (${a.par.length})`;$('parVer').setAttribute('aria-expanded',PARABERTO);$('parWrap').hidden=!PARABERTO;
   $('parList').innerHTML=a.par.map(p=>{const x=c.per[p.id];return`<div class="prow" style="--c:${esc(p.c)}"><span class="sw"></span><input data-pn="${p.id}" value="${esc(p.nome)}" aria-label="Nome da paragem"><button type="button" class="ghost sm" data-prm="${p.id}" aria-label="Remover ${esc(p.nome)}">Remover</button>
    <div class="rng"><div><label for="pde${p.id}">De</label><input id="pde${p.id}" type="date" data-pde="${p.id}" value="${esc(p.de)}"></div><div><label for="pat${p.id}">Até</label><input id="pat${p.id}" type="date" data-pat="${p.id}" value="${esc(p.ate)}"></div><button type="button" class="sm" data-pmk="${p.id}">Marcar</button></div>
    <div class="meta"><span>${x.dias} dias${x.sab?` (incl. ${x.sab} sáb.)`:''}${x.fer?` · ${x.fer} em férias`:''}</span><span><b>${fmt(x.min)}</b> no banco</span></div></div>`}).join('')||'<p class="empty">Sem paragens. Crie uma com "Nova paragem".</p>';
@@ -709,6 +711,7 @@ $('parList').addEventListener('click',e=>{const a=A(),mk=e.target.closest('[data
   if(mk){const p=a.par.find(x=>x.id===+mk.dataset.pmk);if(!p.de||!p.ate){flash('Indique as datas De e Até.');return}
     for(const k in a.cal)if(a.cal[k].t==='P'&&a.cal[k].p===p.id)delete a.cal[k];markRange(a.cal,p.de,p.ate,p.id);render()}
   if(rm){const id=+rm.dataset.prm;a.par=a.par.filter(x=>x.id!==id);for(const k in a.cal)if(a.cal[k].t==='P'&&a.cal[k].p===id)delete a.cal[k];render()}});
+$('parVer').addEventListener('click',()=>{PARABERTO=!PARABERTO;render()});
 $('addPar').addEventListener('click',()=>{const a=A(),id=a.next++;a.par.push({id,nome:'Nova paragem',de:'',ate:'',c:COLORS[(id-1)%COLORS.length]});brush='P:'+id;render();const el=document.querySelector(`[data-pn="${id}"]`);el&&(el.focus(),el.select())});
 $('pct').addEventListener('input',e=>{S.pct=e.target.value;render()});
 $('semanas').addEventListener('input',e=>{S.semanas=e.target.value;render()});
