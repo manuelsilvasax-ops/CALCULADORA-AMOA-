@@ -287,7 +287,7 @@ textarea{font:inherit;font-size:14px;width:100%;padding:8px 10px;border:1px soli
 <h2 id="usoTitle">Utilização do banco</h2>
 <div class="card so-dir" id="pendBox" style="margin:12px 0">
 <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center"><b style="font-size:15px">Atividades enviadas pelos professores</b><button type="button" class="ghost sm" id="pendReload">Atualizar</button></div>
-<div class="hint">Os professores enviam as atividades para aqui de duas maneiras: entrando na aplicação com a sua conta (o email tem de estar na ficha do professor, na caixa 1), ou na página <a href="/registo" target="_blank" rel="noopener">Registo de atividades</a>, sem conta. Ao validar, entram na ficha do professor.</div>
+<div class="hint">Atividades registadas pelos professores na aplicação, com a sua conta, ou na página <a href="/registo" target="_blank" rel="noopener">Registo de atividades</a>. Ao validar, entram na ficha do professor.</div>
 <div class="acts"><code style="font-size:13px;overflow-wrap:anywhere" id="regUrl"></code><button type="button" class="ghost sm" id="copyApp">Copiar link para os professores</button></div>
 <div class="hint" id="pendEstado" role="status" style="font-weight:600;margin-top:6px"></div>
 <div id="pendList"></div>
@@ -298,13 +298,6 @@ textarea{font:inherit;font-size:14px;width:100%;padding:8px 10px;border:1px soli
 <div class="f" style="margin:10px 0 0"><label for="gfSheet">Link da folha de respostas (Google Sheets)</label><input id="gfSheet" placeholder="https://docs.google.com/spreadsheets/d/…"></div>
 <div class="acts"><button type="button" id="gfBtn">Verificar novas atividades</button><span class="hint" id="gfEstado" role="status"></span></div>
 <div id="gfList"></div>
-</div>
-<div class="card so-dir" id="impBox" style="margin:12px 0">
-<b style="font-size:15px">Mensagens antigas (WhatsApp ou email)</b>
-<div class="hint">Para mensagens enviadas com a versão anterior da aplicação. Os professores registam as atividades na aplicação aplicação de registo e enviavam a mensagem por WhatsApp ou email. Cole aqui uma ou várias mensagens: cada atividade entra na ficha do professor com o mesmo nome.</div>
-<div class="f" style="margin:12px 0 0"><label for="impTxt">Mensagens dos professores</label><textarea id="impTxt" rows="4" style="font:inherit;font-size:15px;width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--ink)" placeholder="Cole aqui as mensagens que começam por «Registo de atividades AMOA»"></textarea></div>
-<div class="acts"><button type="button" id="impBtn">Importar atividades</button></div>
-<div id="impRes" role="status" class="hint" style="margin-top:8px"></div>
 </div>
 <div class="card so-dir" id="linkBox" hidden style="margin:12px 0">
 <b style="font-size:15px">Link para os professores registarem atividades</b>
@@ -1046,31 +1039,13 @@ $('gfBtn').addEventListener('click',()=>{G.gfSheet=$('gfSheet').value.trim();per
 $('gfSheet').addEventListener('change',e=>{G.gfSheet=e.target.value.trim();persist()});
 $('gfList').addEventListener('click',e=>{const v=e.target.closest('[data-gfv]'),r=e.target.closest('[data-gfr]');if(v)gfValidar(v.dataset.gfv.split('\n'));if(r)gfRecusar([r.dataset.gfr])});
 
-// ---- importar mensagens da aplicação "Registo de atividades AMOA" ----
-const unb64=t=>{t=t.replace(/-/g,'+').replace(/_/g,'/');while(t.length%4)t+='=';return new TextDecoder().decode(Uint8Array.from(atob(t),c=>c.charCodeAt(0)))};
-const okT=t=>/^\d{1,2}:\d{2}$/.test(t||''),okD=t=>/^\d{4}-\d{2}-\d{2}$/.test(t||'');
-function importar(txt){
-  const res=[],re=/#AMOA1:([A-Za-z0-9_-]+)#/g;let m,n=0;
-  while(m=re.exec(txt)){n++;let d;try{d=JSON.parse(unb64(m[1]))}catch(e){res.push('Uma mensagem tem o código danificado: peça ao professor para a reenviar.');continue}
-    const nome=String(d&&d.n||'').trim(),acts=(Array.isArray(d&&d.a)?d.a:[]).map(a=>({id:String(a.id||mkid()).slice(0,40),desc:String(a.desc||'Atividade').slice(0,200),prof:true,
-      sess:(Array.isArray(a.sess)?a.sess:[]).filter(x=>okD(x.data)&&okT(x.ent)&&okT(x.sai)).map(x=>({data:x.data,ent:x.ent,sai:x.sai}))})).filter(a=>a.sess.length);
-    const idx=L.findIndex(t=>norm(t.nome)===norm(nome)),cur=editIdx<0&&norm(S.nome)===norm(nome);
-    if(idx<0&&!cur){res.push(`${nome||'Sem nome'}: não há nenhum professor com este nome na lista. Guarde primeiro a ficha com o nome igual e importe de novo.`);continue}
-    const alvo=(idx>=0&&idx===editIdx)||idx<0?S:L[idx];alvo.acts=alvo.acts||[];let novas=0,min=0,rep=0;
-    const kz=sessKeys(alvo.acts.concat(remOf(alvo)));let sd=0;acts.forEach(a=>{if(alvo.acts.some(x=>x.id===a.id)){rep++;return}const ss=a.sess.filter(x=>!kz.has(sk(x)));sd+=a.sess.length-ss.length;if(!ss.length){rep++;return}a.sess=ss;ss.forEach(x=>kz.add(sk(x)));alvo.acts.push(a);novas++;min+=actMin(a)});
-    if(idx>=0&&idx===editIdx)L[idx].acts=JSON.parse(JSON.stringify(S.acts));
-    res.push(`${alvo.nome}: ${novas} ${novas===1?'atividade importada':'atividades importadas'} (${fmt(min)})`+(rep?` · ${rep} já ${rep===1?'estava registada':'estavam registadas'}`:'')+(sd?` · ${sd} ${sd===1?'período repetido (mesmo dia e hora) não foi contado':'períodos repetidos (mesmo dia e hora) não foram contados'}`:''));}
-  if(!n)res.push('Não encontrei nenhuma mensagem da aplicação. Cole a mensagem completa, com a linha que começa por #AMOA1.');
-  return res;
-}
-$('impBtn').addEventListener('click',()=>{const r=importar($('impTxt').value);render();$('impRes').innerHTML=r.map(x=>`<div>${esc(x)}</div>`).join('');if(r.some(x=>/importad/.test(x)))$('impTxt').value=''});
 $('copyApp').addEventListener('click',()=>copy(location.origin+'/registo','Link para os professores copiado.'));$('regUrl').textContent=location.origin+'/registo';
 
 // ---- link para os professores (db + user) ----
 const norm=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase();
 const remLabel=uid=>PN[uid]||(REM[uid]&&REM[uid].nome)||'Professor';
 function renderLink(){
-  $('impBox').hidden=PROF;$('gfBox').hidden=true;try{renderPend()}catch(e){}
+  $('gfBox').hidden=true;try{renderPend()}catch(e){}
   if(true){$('linkBox').hidden=true;return}
   $('linkBox').hidden=false;const ids=Object.keys(REM);
   $('uidSel').innerHTML='<option value="">— sem ligação —</option>'+ids.map(u=>{const n=(REM[u].items||[]).length,nm=REM[u].nome&&norm(REM[u].nome)!==norm(PN[u])?' ('+REM[u].nome+')':'';return`<option value="${esc(u)}"${S.uid===u?' selected':''}>${esc(remLabel(u)+nm)} · ${n} ${n===1?'atividade':'atividades'}</option>`}).join('');

@@ -64,11 +64,6 @@ pre{white-space:pre-wrap;word-break:break-word;background:var(--bg);border:1px s
 <div id="list"></div>
 <div class="acts"><button type="button" id="send">Enviar à direção</button></div>
 <div id="stMsg" class="st" role="status"></div>
-<div id="out" hidden style="margin-top:14px">
-<div class="hint" style="margin-bottom:6px">Se o envio continuar a falhar, copie esta mensagem e mande-a à direção por email ou WhatsApp (o código no fim não pode ser alterado):</div>
-<pre id="msgTxt"></pre>
-<div class="acts"><button type="button" class="ghost sm" id="copy">Copiar mensagem</button><button type="button" class="ghost sm" id="markSent">Já enviei por email: passar para "Enviadas"</button></div>
-<div class="hint" id="copyMsg" role="status"></div>
 </div>
 </div>
 
@@ -124,13 +119,6 @@ function draw(){
   drawDraft();save();
 }
 // mensagem de recurso (a calculadora importa-a em "Mensagens antigas")
-const b64=s=>btoa(String.fromCharCode(...new TextEncoder().encode(s))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
-function buildMsg(){
-  const nome=$('nome').value.trim();const tot=st.pend.reduce((t,a)=>t+actMin(a),0);
-  const linhas=st.pend.map(a=>`• ${a.desc} (${fmt(actMin(a))}): `+(a.sess||[]).map(s=>`${dataPT(s.data)} ${s.ent}–${s.sai}`).join('; '));
-  const code=b64(JSON.stringify({v:1,n:nome,t:new Date().toISOString(),a:st.pend.map(a=>({id:a.id,desc:a.desc,sess:a.sess}))}));
-  return`Registo de atividades AMOA\nProfessor: ${nome}\n${linhas.join('\n')}\nTotal: ${fmt(tot)}\n\n#AMOA1:${code}#`;
-}
 const msg=(t,c)=>{$('stMsg').textContent=t;$('stMsg').style.color=c||''};
 $('nome').addEventListener('input',e=>{st.nome=e.target.value;save()});
 $('desc').addEventListener('input',e=>{D.desc=e.target.value});
@@ -141,22 +129,20 @@ $('nextDay').addEventListener('click',()=>{const l=D.sess[D.sess.length-1]||newS
 $('save').addEventListener('click',()=>{const v=D.sess.filter(s=>s.data||s.ent||s.sai);
   if(!v.length||v.length>31||v.some(s=>!s.data||!s.ent||!s.sai||!dur(s.ent,s.sai))){drawDraft(false,true);$('sessTot').textContent=v.length>31?'No máximo 31 períodos por atividade.':'Preencha o dia, a entrada e a saída de cada período.';return}
   const a={id:(D.edit>=0&&st.pend[D.edit]?.id)||mkid(),desc:D.desc.trim().slice(0,200)||'Atividade',sess:v.map(s=>({data:s.data,ent:hh(s.ent),sai:hh(s.sai)}))};
-  if(D.edit>=0)st.pend[D.edit]=a;else st.pend.push(a);D={desc:'',sess:[newSess()],edit:-1};$('out').hidden=true;msg('');draw()});
+  if(D.edit>=0)st.pend[D.edit]=a;else st.pend.push(a);D={desc:'',sess:[newSess()],edit:-1};msg('');draw()});
 $('cancel').addEventListener('click',()=>{D={desc:'',sess:[newSess()],edit:-1};drawDraft()});
 $('list').addEventListener('click',e=>{const r=e.target.closest('[data-r]'),ed=e.target.closest('[data-e]');
-  if(r){st.pend.splice(+r.dataset.r,1);$('out').hidden=true;draw()}
+  if(r){st.pend.splice(+r.dataset.r,1);draw()}
   if(ed){const i=+ed.dataset.e,a=st.pend[i];D={desc:a.desc,sess:a.sess.map(s=>({...s})),edit:i};drawDraft();$('desc').scrollIntoView({behavior:'smooth',block:'center'})}});
 $('send').addEventListener('click',async()=>{const nome=$('nome').value.trim();
   if(nome.length<3){$('nome').focus();$('nome').style.borderColor='var(--coral)';msg('Escreva o seu nome completo antes de enviar.','var(--coral)');return}$('nome').style.borderColor='';
-  if(!sb){msg('Sem ligação à base de dados.','var(--coral)');$('msgTxt').textContent=buildMsg();$('out').hidden=false;return}
+  if(!sb){msg('Sem ligação à base de dados.','var(--coral)');return}
   $('send').disabled=true;msg('A enviar…');
   const rows=st.pend.map(a=>({nome:nome.slice(0,120),atividade:a.desc.slice(0,200),sessoes:a.sess.map(s=>({data:s.data,ent:hh(s.ent),sai:hh(s.sai)}))}));
   const r=await sb.from('atividades_pendentes').insert(rows);
-  if(r.error){msg('Não foi possível enviar. Verifique a internet e tente de novo.','var(--coral)');$('msgTxt').textContent=buildMsg();$('out').hidden=false;$('send').disabled=false;return}
-  const n=st.pend.length;st.sent.push(...st.pend.map(a=>({...a,enviado:new Date().toISOString()})));st.pend=[];$('out').hidden=true;draw();
+  if(r.error){msg('Não foi possível enviar. Verifique a internet e tente de novo.','var(--coral)');$('send').disabled=false;return}
+  const n=st.pend.length;st.sent.push(...st.pend.map(a=>({...a,enviado:new Date().toISOString()})));st.pend=[];draw();
   msg(`${n===1?'Atividade enviada':n+' atividades enviadas'} à direção ✓`,'var(--teal)')});
-$('copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('msgTxt').textContent);$('copyMsg').textContent='Mensagem copiada.'}catch(e){$('copyMsg').textContent='Não foi possível copiar: selecione o texto acima e copie-o.'}});
-$('markSent').addEventListener('click',()=>{st.sent.push(...st.pend);st.pend=[];$('out').hidden=true;msg('');draw()});
 draw();
 }
 </script>
