@@ -147,6 +147,7 @@ pre,.scroll{overflow-x:auto}
 #auth .mbox,#pwModal .mbox{width:min(440px,100%);margin-top:8vh}
 .userbar{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:flex-end;font-size:14px;color:var(--mute);margin-bottom:8px}
 textarea{font:inherit;font-size:14px;width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--ink)}
+.lista{display:grid;gap:6px;max-width:900px}.lp{background:var(--panel);border:1px solid var(--line);border-radius:10px}.lp.cur{border-color:var(--wine)}.lpTop{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:6px 10px}.lpNome{all:unset;cursor:pointer;font-weight:600;font-size:15px;display:flex;align-items:center;gap:8px;min-height:36px;flex:1 1 200px;min-width:0}.lpNome:focus-visible{outline:2px solid var(--wine);outline-offset:2px;border-radius:4px}.lpSeta{display:inline-block;transition:transform .15s;color:var(--mute)}.lp.open .lpSeta{transform:rotate(90deg)}.lpBt{white-space:nowrap}.lpDet{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px 16px;margin:0;padding:10px 14px 14px;border-top:1px solid var(--line);font-variant-numeric:tabular-nums}.lpDet dt{font-size:12px;color:var(--mute)}.lpDet dd{margin:0}
 </style>
 <script src="/vendor/supabase.min.js"></script>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
@@ -359,7 +360,7 @@ textarea{font:inherit;font-size:14px;width:100%;padding:8px 10px;border:1px soli
 <h2>Lista de professores</h2>
 <p class="lede">Guarde o cálculo de cada professor. Carregar volta a pôr os dados na calculadora para editar. O calendário de paragens e feriados é comum; as férias, o horário semanal e as atividades são de cada professor.</p>
 <div class="acts"><button type="button" id="save">Guardar professor na lista</button><button type="button" class="ghost" id="novo">Novo professor</button><button type="button" class="ghost" id="csv">Copiar tabela (CSV para Excel)</button><button type="button" class="ghost" id="expAll">Copiar cópia de segurança</button><button type="button" class="ghost" id="impAllOpen">Importar dados</button><span class="ok" id="msg" role="status"></span></div>
-<div class="scroll" style="margin-top:14px"><table class="stack" id="tLista"></table></div>
+<div class="lista" id="tLista" style="margin-top:14px"></div>
 <div id="impAllBox" hidden class="card" style="margin-top:14px">
 <label for="impAllTxt">Cole aqui os dados copiados no claude.ai (botão "Copiar todos os dados") ou uma cópia de segurança</label>
 <input type="file" id="impAllFile" accept=".json,application/json" style="min-height:auto;padding:8px 0;border:0;background:transparent" aria-label="Escolher ficheiro de dados (.json)">
@@ -467,7 +468,7 @@ try{
 const A=()=>(G.anos[G.Y]=G.anos[G.Y]||seedAno(G.Y));
 let PROF=false,DBX=null,UID=null,REM={},PN={},USR=null,profRef=null,wchain=Promise.resolve(),profData={};
 const mkid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
-let MP=false;
+const LABERTOS=new Set();let MP=false;
 const persist=()=>{if(PROF||MP)return;try{localStorage.setItem(KEY,JSON.stringify({S,L,editIdx,G}))}catch(e){}try{scheduleSync()}catch(e){}};
 const ferDir=s=>num(s.ferBase)+(s.fer4?4:0)+(s.fer2?2:0);
 function sugFerias(s,Y){const a=A(),out=[];let d=`${Y+1}-08-31`;const lim=`${Y}-09-01`;while(out.length<ferDir(s)&&d>=lim){if(!isWk(d)&&a.cal[d]?.t!=='H')out.push(d);d=addDia(d,-1)}return out.sort()}
@@ -607,8 +608,10 @@ function render(){
   renderLink();
   renderDraft();
   // lista
-  $('tLista').innerHTML=L.length?'<thead><tr><th>Professor</th><th class="n">Letivas</th><th class="n">Blocos</th><th class="n">Estab./sem.</th><th class="n">Dias letivos</th><th class="n">Banco estab.</th><th class="n">Paragens</th><th class="n">Férias</th><th class="n">Banco total</th><th class="n">Usado</th><th class="n">Saldo</th><th class="n">Retribuição</th><th class="n">Tempo de serviço</th><th></th></tr></thead><tbody>'+
-   L.map((p,i)=>{const k=calc(p);return`<tr${i===editIdx?' style="background:var(--bg)"':''}><td>${esc(p.nome||'Sem nome')}</td><td class="n">${esc(nf(k.Lh))}h</td><td class="n">${esc(k.bt)}×${esc(p.dur)}′</td><td class="n">${fmt(k.banco)}</td><td class="n">${k.dL}</td><td class="n">${fmt(k.bEst)}</td><td class="n">${k.dP} d · ${fmt(k.bPar)}</td><td class="n">${k.dF}/${k.ferDir}</td><td class="n"><b>${fmt(k.total)}</b></td><td class="n">${fmt(k.usado)}</td><td class="n">${fmt(k.saldo)}</td><td class="n">${k.rm?eur(k.rmTot):'—'}${k.nDif>0&&k.rm?`<div class="hint">+${eur(k.ajuste)} acum.</div>`:''}</td><td class="n">${(()=>{const t=calcTS(p).total;return t?nd(t)+' dias':'—'})()}</td><td style="white-space:nowrap"><button type="button" class="ghost sm" data-ll="${i}">Carregar</button> <button type="button" class="ghost sm" data-lr="${i}">Remover</button></td></tr>`}).join('')+'</tbody>':'<tbody><tr><td class="empty">Nenhum professor guardado ainda.</td></tr></tbody>';
+  $('tLista').innerHTML=L.length?L.map((p,i)=>{const id=p.pid||'i'+i,ab=LABERTOS.has(id);
+    const det=ab?(()=>{const k=calc(p),t=calcTS(p).total,it=[['Letivas',esc(nf(k.Lh))+'h'],['Blocos',esc(k.bt)+'×'+esc(p.dur)+'′'],['Estab./sem.',fmt(k.banco)],['Dias letivos',k.dL],['Banco estab.',fmt(k.bEst)],['Paragens',k.dP+' d · '+fmt(k.bPar)],['Férias',k.dF+'/'+k.ferDir],['Banco total','<b>'+fmt(k.total)+'</b>'],['Usado',fmt(k.usado)],['Saldo',fmt(k.saldo)],['Retribuição',(k.rm?eur(k.rmTot):'—')+(k.nDif>0&&k.rm?` <span class="hint">+${eur(k.ajuste)} acum.</span>`:'')],['Tempo de serviço',t?nd(t)+' dias':'—']];
+      return`<dl class="lpDet" id="lpd${i}">${it.map(([a,v])=>`<div><dt>${a}</dt><dd>${v}</dd></div>`).join('')}</dl>`})():'';
+    return`<div class="lp${i===editIdx?' cur':''}${ab?' open':''}"><div class="lpTop"><button type="button" class="lpNome" data-lx="${esc(id)}" aria-expanded="${ab}" aria-controls="lpd${i}"><span class="lpSeta" aria-hidden="true">›</span>${esc(p.nome||'Sem nome')}${i===editIdx?' <span class="hint">· aberto</span>':''}</button><span class="lpBt"><button type="button" class="ghost sm" data-ll="${i}">Carregar</button> <button type="button" class="ghost sm" data-lr="${i}">Remover</button></span></div>${det}</div>`}).join(''):'<div class="hint">Nenhum professor guardado ainda.</div>';
   renderHorario();
   renderTS();
   {const na=nivelAuto(S);$('nivel').value=S.nivel||'';$('nivelAutoHint').textContent=na?`${na.anos} ${na.anos===1?'ano completo':'anos completos'} de serviço → nível ${na.nivel} (tabela ${na.L}, Anexo III). Escolha um nível de outra tabela para mudar de tabela.`:(S.nivelAuto===false?'Desligado: o nível é escolhido à mão.':'Carregue as declarações no quadro "Tempo de serviço" para o nível ser escolhido sozinho.')}
@@ -756,7 +759,8 @@ $('csvAct').addEventListener('click',()=>{const lines=[['Professor','Atividade',
   copy(lines.join('\n'),'Registo copiado.')});
 $('save').addEventListener('click',()=>{read();if(!S.pid)S.pid=mkid();const cp=JSON.parse(JSON.stringify(S));if(editIdx>=0&&L[editIdx])L[editIdx]=cp;else{L.push(cp);editIdx=L.length-1}render();flash('Guardado.')});
 $('novo').addEventListener('click',()=>{const keep={nivel:'',bc:S.bc,dur:S.dur,pct:S.pct,ferBase:S.ferBase,fer4:S.fer4};S=Object.assign(blank(),keep);editIdx=-1;resetDraft();fill();render();$('nome').focus()});
-$('tLista').addEventListener('click',e=>{const l=e.target.closest('[data-ll]'),r=e.target.closest('[data-lr]');
+$('tLista').addEventListener('click',e=>{const l=e.target.closest('[data-ll]'),r=e.target.closest('[data-lr]'),x=e.target.closest('[data-lx]');
+  if(x){const id=x.dataset.lx;LABERTOS.has(id)?LABERTOS.delete(id):LABERTOS.add(id);render();return}
   if(l){editIdx=+l.dataset.ll;S=Object.assign(blank(),JSON.parse(JSON.stringify(L[editIdx])));resetDraft();fill();render();window.scrollTo({top:0,behavior:'smooth'})}
   if(r){const i=+r.dataset.lr;L.splice(i,1);if(editIdx===i)editIdx=-1;else if(editIdx>i)editIdx--;render()}});
 $('csv').addEventListener('click',()=>{const d=m=>(m/60).toFixed(2).replace('.',',');const src=L.length?L:[S];
