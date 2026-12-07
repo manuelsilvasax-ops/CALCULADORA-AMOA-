@@ -32,7 +32,7 @@ header.band{border-bottom:1px solid var(--line);padding-bottom:20px}
 .so-prof{display:none}body.mp .so-prof{display:block}body.mp .so-dir{display:none!important}
 body.mp section .wrap.grid{display:block;max-width:760px}
 body.mp #usoBand .two{grid-template-columns:minmax(0,1fr);max-width:760px;margin:0 auto}
-body.mp #frm,body.mp #calendario .calgrid{pointer-events:none}body.mp #frm .profsel{pointer-events:auto}
+body.mp #frm,body.mp #calendario .calgrid{pointer-events:none}body.mp #frm .profsel{pointer-events:auto}body.mp #parVer,body.mp #tsVer{pointer-events:auto}
 body.mp #tsBand .row,body.mp #tsTab{pointer-events:none}body.mp #tsTab button{display:none!important}
 body.mp [data-dact],body.mp #horClr,body.mp #xAdd,body.mp #tAct button,body.mp #parList button,body.mp #ferList button,body.mp #ferOpen,body.mp #addPar{display:none!important}
 .profnome{margin:0 0 14px;padding:10px 16px;border-left:6px solid var(--wine);background:var(--panel);border-radius:0 10px 10px 0;display:inline-block;max-width:100%}
@@ -1100,7 +1100,7 @@ window.addEventListener('hashchange',()=>{if(location.hash==='#atividades'&&!PRO
 
 G.tab=G.tab||'2025';setTab(G.tab);$('tabSal').value=G.tab;nivelOpts();
 $('expAll').addEventListener('click',()=>{read();copy(JSON.stringify({tipo:'amoa-backup',v:1,S,L,editIdx,G}),'Cópia de segurança copiada: guarde-a num ficheiro de texto.')});
-function travar(){document.querySelectorAll('#frm input,#frm select,#frm textarea,#frm button,#calendario input,#calendario select,#calendario button,#tsBand input,#tsBand select,#tsBand button').forEach(x=>x.disabled=true)}
+function travar(){document.querySelectorAll('#frm input,#frm select,#frm textarea,#frm button,#calendario input,#calendario select,#calendario button,#tsBand input,#tsBand select,#tsBand button').forEach(x=>{if(x.id!=='tsVer'&&x.id!=='parVer')x.disabled=true})}
 render=(r=>function(){r();if(MP)travar()})(render);
 fill();render();
 // ---- base de dados da AMOA (Supabase) ----
