@@ -232,6 +232,7 @@ textarea{font:inherit;font-size:14px;width:100%;padding:8px 10px;border:1px soli
 <div class="f"><label for="nivel">Nível de vencimento</label><select id="nivel"></select></div>
 <div class="f"><label for="rm">Retribuição mensal (22h)</label><input id="rm" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0,00"><div class="hint" id="rmHint">€</div></div>
 </div>
+<div id="nivelAviso" class="so-dir" role="alert" hidden style="color:light-dark(#c0392b,#ff6b5b);font-weight:600;font-size:14px;margin:-4px 0 14px;padding:8px 12px;border-left:4px solid light-dark(#c0392b,#ff6b5b);background:light-dark(#fdecea,#3a1a18);border-radius:6px"></div>
 <label class="chk so-dir"><input type="checkbox" id="nivelAuto"><span>Nível automático pelo tempo de serviço<br><span class="hint" id="nivelAutoHint">Anos completos de serviço do quadro "Tempo de serviço" (Anexo III). Escolha qualquer nível da tabela certa (A, B, K ou P) para a calculadora usar essa tabela.</span></span></label>
 <label class="chk"><input type="checkbox" id="artistico"><span>Ensino artístico especializado<br><span class="hint">Não se aplica o limite de 24 tempos semanais (art. 17.º, n.º 9).</span></span></label>
 </form>
@@ -528,6 +529,11 @@ setTab('2025');
 const ESCALOES={A:[[0,'A8'],[5,'A7'],[10,'A6'],[15,'A5'],[20,'A4'],[26,'A3'],[32,'A2'],[37,'A1'],[40,'A0']],B:[[0,'B1'],[7,'B2'],[14,'B3'],[21,'B4'],[27,'B5']],
  K:[[0,'K8'],[5,'K7'],[10,'K6'],[15,'K5'],[20,'K4'],[26,'K3'],[32,'K2'],[37,'K1']],P:[[0,'P8'],[5,'P7'],[10,'P6'],[15,'P5'],[20,'P4'],[26,'P3'],[32,'P2'],[37,'P1']]};
 const nivelPorAnos=(L,a)=>{const t=ESCALOES[L]||ESCALOES.A;let n=t[0][1];t.forEach(([m,k])=>{if(a>=m)n=k});return n};
+// nível que resulta das declarações de tempo de serviço, mesmo com o nível automático desligado
+function nivelDecl(s){const ts=s.ts;if(!ts||!ts.decl||!ts.decl.length)return null;const anos=Math.floor(calcTS(s).total/365),L=/^[ABKP]/.test(s.nivel||'')?s.nivel[0]:'A';return{anos,L,nivel:nivelPorAnos(L,anos)}}
+// aviso quando o nível escolhido difere do das declarações (só para a direção)
+function nivelDif(s){if(!s.nivel)return null;const d=nivelDecl(s);return d&&d.nivel!==s.nivel?d:null}
+const nivelTxt=v=>v==='outro'?'outro valor':v;
 function nivelAuto(s){if(s.nivelAuto===false||s.nivel==='outro')return null;const ts=s.ts;if(!ts||!ts.decl||!ts.decl.length)return null;
   const anos=Math.floor(calcTS(s).total/365),L=/^[ABKP]/.test(s.nivel||'')?s.nivel[0]:'A';return{anos,L,nivel:nivelPorAnos(L,anos)}}
 const SA_MIN=240,SA_VAL=6,TSU_ENT=0.2375; // subsídio de alimentação: dias com mais de 4h; TSU da entidade empregadora 23,75%
@@ -634,9 +640,10 @@ function render(){
   $('tLista').innerHTML=L.length?L.map((p,i)=>{const id=p.pid||'i'+i,ab=LABERTOS.has(id);
     const det=ab?(()=>{const k=calc(p),t=calcTS(p).total,it=[['Letivas',esc(nf(k.Lh))+'h'],['Blocos',esc(k.bt)+'×'+esc(p.dur)+'′'],['Estab./sem.',fmt(k.banco)],['Dias letivos',k.dL],['Banco estab.',fmt(k.bEst)],['Paragens',k.dP+' d · '+fmt(k.bPar)],['Férias',k.dF+'/'+k.ferDir],['Banco total','<b>'+fmt(k.total)+'</b>'],['Usado',fmt(k.usado)],['Saldo',fmt(k.saldo)],['Retribuição',(k.rm?eur(k.rmTot):'—')+(k.nDif>0&&k.rm?` <span class="hint">+${eur(k.ajuste)} acum.</span>`:'')],['Tempo de serviço',t?nd(t)+' dias':'—']];
       return`<dl class="lpDet" id="lpd${i}">${it.map(([a,v])=>`<div><dt>${a}</dt><dd>${v}</dd></div>`).join('')}</dl>`})():'';
-    return`<div class="lp${i===editIdx?' cur':''}${ab?' open':''}"><div class="lpTop"><button type="button" class="lpNome" data-lx="${esc(id)}" aria-expanded="${ab}" aria-controls="lpd${i}"><span class="lpSeta" aria-hidden="true">›</span>${esc(p.nome||'Sem nome')}${i===editIdx?' <span class="hint">· aberto</span>':''}</button><span class="lpBt"><button type="button" class="ghost sm" data-ll="${i}">Carregar</button> <button type="button" class="ghost sm" data-lr="${i}">Apagar</button></span></div>${det}</div>`}).join(''):'<div class="hint">Nenhum professor guardado ainda.</div>';
+    return`<div class="lp${i===editIdx?' cur':''}${ab?' open':''}"><div class="lpTop"><button type="button" class="lpNome" data-lx="${esc(id)}" aria-expanded="${ab}" aria-controls="lpd${i}"><span class="lpSeta" aria-hidden="true">›</span>${esc(p.nome||'Sem nome')}${i===editIdx?' <span class="hint">· aberto</span>':''}${(()=>{const dv=nivelDif(p);return dv?` <span class="so-dir" style="color:light-dark(#c0392b,#ff6b5b);font-weight:700;font-size:14px">· nível ${esc(nivelTxt(p.nivel))}, pelas declarações ${esc(dv.nivel)}</span>`:''})()}</button><span class="lpBt"><button type="button" class="ghost sm" data-ll="${i}">Carregar</button> <button type="button" class="ghost sm" data-lr="${i}">Apagar</button></span></div>${det}</div>`}).join(''):'<div class="hint">Nenhum professor guardado ainda.</div>';
   renderHorario();
   renderTS();
+  {const dv=nivelDif(S),av=$('nivelAviso');av.hidden=!dv;av.textContent=dv?`Atenção: o nível escolhido (${nivelTxt(S.nivel)}) é diferente do nível que resulta das declarações de tempo de serviço: ${dv.anos} ${dv.anos===1?'ano completo':'anos completos'} → nível ${dv.nivel} (tabela ${dv.L}, Anexo III).`:''}
   {const na=nivelAuto(S);$('nivel').value=S.nivel||'';$('nivelAutoHint').textContent=na?`${na.anos} ${na.anos===1?'ano completo':'anos completos'} de serviço → nível ${na.nivel} (tabela ${na.L}, Anexo III). Escolha um nível de outra tabela para mudar de tabela.`:(S.nivelAuto===false?'Desligado: o nível é escolhido à mão.':'Carregue as declarações no quadro "Tempo de serviço" para o nível ser escolhido sozinho.')}
   if(c.rm){const n=c.nDif,ac=n>0,inc=n<0;
     $('pay').innerHTML=`<div style="font-weight:600;font-size:15px">Retribuição${S.nivel&&S.nivel!=='outro'?' · nível '+esc(S.nivel):''} · ${G.tab==='2026'?'tabela set. 2026':'tabela set. 2025'}</div><div class="scroll"><table><tbody>
