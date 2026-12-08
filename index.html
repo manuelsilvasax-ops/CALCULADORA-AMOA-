@@ -530,6 +530,7 @@ const ESCALOES={A:[[0,'A8'],[5,'A7'],[10,'A6'],[15,'A5'],[20,'A4'],[26,'A3'],[32
 const nivelPorAnos=(L,a)=>{const t=ESCALOES[L]||ESCALOES.A;let n=t[0][1];t.forEach(([m,k])=>{if(a>=m)n=k});return n};
 function nivelAuto(s){if(s.nivelAuto===false||s.nivel==='outro')return null;const ts=s.ts;if(!ts||!ts.decl||!ts.decl.length)return null;
   const anos=Math.floor(calcTS(s).total/365),L=/^[ABKP]/.test(s.nivel||'')?s.nivel[0]:'A';return{anos,L,nivel:nivelPorAnos(L,anos)}}
+const SA_MIN=240,SA_VAL=6,TSU_ENT=0.2375; // subsídio de alimentação: dias com mais de 4h; TSU da entidade empregadora 23,75%
 const eur=v=>Number(v||0).toLocaleString('pt-PT',{style:'currency',currency:'EUR'});
 const WD=['Seg','Ter','Qua','Qui','Sex','Sáb'];
 function calc(s){
@@ -546,15 +547,16 @@ function calc(s){
   const sem=sv.map((v,i)=>blankStr(v)?(i<5?pnt/5:0):num(v)*60);
   (s.extra||[]).forEach(x=>{const d=+x.dia;if(d>=1&&d<=6)sem[d-1]+=Math.max(0,num(x.n))*num(s.dur)});
   const a=A(),fs=ferSet(s),pct=num(s.pct)/100;
-  let dL=0,dF=0,dH=0;const per={};a.par.forEach(p=>per[p.id]={dias:0,cred:0,min:0,sab:0,fer:0});
+  let dL=0,dF=0,dH=0,dSA=0;const per={};a.par.forEach(p=>per[p.id]={dias:0,cred:0,min:0,sab:0,fer:0});
   anoDias(G.Y).forEach(d=>{if(isSun(d))return;const c=a.cal[d];
     if(isSat(d)){ // sábado: só conta se estiver numa paragem e o professor tiver horas ao sábado; não conta se estiver no meio das férias
       if(c?.t==='P'&&per[c.p]){per[c.p].dias++;per[c.p].sab++;if(fs.has(addDia(d,-1))||fs.has(addDia(d,2)))per[c.p].fer++;else if(sem[5]>0){per[c.p].cred++;per[c.p].min+=sem[5]*pct}}
+      else if(c?.t!=='H'&&!fs.has(d)&&sem[5]>SA_MIN)dSA++; // sábado com aulas, fora de paragens e feriados
       return}
     if(c?.t==='H'){dH++;return}
     if(fs.has(d)){dF++;if(c?.t==='P'&&per[c.p]){per[c.p].dias++;per[c.p].fer++}return}
     if(c?.t==='P'&&per[c.p]){const w=pd(d).getDay()-1;per[c.p].dias++;per[c.p].cred++;per[c.p].min+=sem[w]*pct;return}
-    dL++});
+    dL++;if(sem[pd(d).getDay()-1]>SA_MIN)dSA++});
   const semAuto=dL/5,semanas=blankStr(s.semanas)?semAuto:num(s.semanas);
   const bEst=banco*semanas,bPar=Object.values(per).reduce((t,p)=>t+p.min,0),total=bEst+bPar;
   const remA=(!PROF&&s.uid&&REM[s.uid]&&Array.isArray(REM[s.uid].items))?REM[s.uid].items:[];
@@ -563,7 +565,9 @@ function calc(s){
   // retribuição: art. 36.º, n.ºs 4 e 5 (Rm/22 por hora letiva acima/abaixo das 22) e art. 37.º (retribuição horária)
   const na=nivelAuto(s);if(na&&s.nivel!==na.nivel){s.nivel=na.nivel}
   const rm=num(s.rm)||(NV[s.nivel]||0),vh=rm/22,nDif=Lh-ref,ajuste=vh*nDif,rmTot=rm+ajuste,rh=rm?12*rm/(52*35):0;
-  return{rm,vh,nDif,ajuste,rmTot,rh,xt,bt,ref,Lh,r,pnt,nl,ind,estBase,lec,refMin,maxMin,desc,est,cargo,banco,interv,sem,semSum:sem.reduce((t,x)=>t+x,0),dL,dF,dH,dP,per,semAuto,semanas,bEst,bPar,total,usado,saldo:total-usado,is22,ferDir:ferDir(s)};
+  // custo para a entidade: 14 meses (12 + subsídios de férias e de Natal) + TSU da entidade; o subsídio de alimentação (6 €, abaixo do limite isento de 6,15 €) não paga TSU
+  const subAl=dSA*SA_VAL,anual=rmTot*14,tsu=anual*TSU_ENT,custo=anual+tsu+subAl;
+  return{dSA,subAl,anual,tsu,custo,rm,vh,nDif,ajuste,rmTot,rh,xt,bt,ref,Lh,r,pnt,nl,ind,estBase,lec,refMin,maxMin,desc,est,cargo,banco,interv,sem,semSum:sem.reduce((t,x)=>t+x,0),dL,dF,dH,dP,per,semAuto,semanas,bEst,bPar,total,usado,saldo:total-usado,is22,ferDir:ferDir(s)};
 }
 
 // ---- formulário ----
@@ -643,7 +647,15 @@ function render(){
     <tr class="tot"><td>Retribuição mensal a pagar</td><td></td><td class="n">${eur(c.rmTot)}</td></tr>
     ${ac?`<tr><td>Acréscimo anual (× 12 meses)</td><td class="hint">sem subsídios de férias e de Natal</td><td class="n">${eur(c.ajuste*12)}</td></tr>`:''}
     <tr><td>Retribuição horária</td><td class="hint">(12 × Rm) ÷ (52 × 35) · art. 37.º</td><td class="n">${eur(c.rh)}</td></tr>
-    </tbody></table></div>`}
+    </tbody></table></div>
+    <div style="font-weight:600;font-size:15px;margin-top:16px">Custo anual do docente · ${G.Y}/${G.Y+1}</div><div class="scroll"><table><tbody>
+    <tr><td>Retribuição anual (14 meses)</td><td class="hint">${eur(c.rmTot)} × 14 (12 meses + subsídios de férias e de Natal)</td><td class="n">${eur(c.anual)}</td></tr>
+    <tr><td>TSU da entidade (23,75%)</td><td class="hint">${eur(c.anual)} × 23,75%</td><td class="n">+${eur(c.tsu)}</td></tr>
+    <tr><td>Subsídio de alimentação: ${c.dSA} ${c.dSA===1?'dia':'dias'} × 6 € = ${eur(c.subAl)}</td><td class="hint">dias de aulas com mais de 4h · sem TSU (até 6,15 €/dia em dinheiro)</td><td class="n">+${eur(c.subAl)}</td></tr>
+    <tr class="tot"><td>Custo total do docente para a entidade (após TSU)</td><td></td><td class="n">${eur(c.custo)}</td></tr>
+    <tr><td>Média mensal (÷ 12)</td><td></td><td class="n">${eur(c.custo/12)}</td></tr>
+    </tbody></table></div>
+    <p class="hint">Dias com mais de 4h: dias letivos (e sábados com aulas) cujas horas em "Horas de trabalho por dia da semana" passam das 4h; não contam férias, feriados nem paragens letivas. Não inclui seguro de acidentes de trabalho nem outros encargos.</p>`}
   else $('pay').innerHTML=c.nDif>0?'<p class="hint">Escolha o nível de vencimento para calcular o pagamento das horas em acumulação.</p>':'';
   const tl=G.tab==='2026'?'novo CCT, set. 2026':'tabela em vigor em set. 2025';$('rmHint').textContent=S.nivel&&S.nivel!=='outro'&&!num(S.rm)?`€ · ${S.nivel}: ${eur(NV[S.nivel])} (${tl})`:`€ · ${tl}`;
   $('rm').placeholder=S.nivel&&NV[S.nivel]?String(NV[S.nivel]).replace('.',','):'0,00';
@@ -785,8 +797,8 @@ $('tLista').addEventListener('click',e=>{const l=e.target.closest('[data-ll]'),r
   if(l){TSABERTO=false;HORABERTO=false;editIdx=+l.dataset.ll;S=Object.assign(blank(),JSON.parse(JSON.stringify(L[editIdx])));resetDraft();fill();render();window.scrollTo({top:0,behavior:'smooth'})}
   if(r){const i=+r.dataset.lr;L.splice(i,1);if(editIdx===i)editIdx=-1;else if(editIdx>i)editIdx--;render()}});
 $('csv').addEventListener('click',()=>{const d=m=>(m/60).toFixed(2).replace('.',',');const src=L.length?L:[S];
-  const lines=[['Ano letivo','Professor','Horas letivas','Blocos','Duração bloco (min)','Minutos lecionados','Não letiva (h)','Individual (h)','Estabelecimento/semana (h)','Banco/semana (h)','Dias letivos','Semanas','Banco estabelecimento (h)','Dias de paragem creditados','Banco paragens (h)','Férias marcadas','Direito a férias','Banco total (h)','Usado (h)','Saldo (h)','Nível','Retribuição base (€)','Horas acima/abaixo de 22','Acréscimo/redução mensal (€)','Retribuição mensal a pagar (€)','Tempo de serviço (dias)'].map(q).join(';')];
-  src.forEach(p=>{const k=calc(p);lines.push([`${G.Y}/${G.Y+1}`,q(p.nome||'Sem nome'),String(k.Lh).replace('.',','),k.bt,p.dur,Math.round(k.lec),d(k.nl),d(k.ind),d(k.est),d(k.banco),k.dL,String(+k.semanas.toFixed(2)).replace('.',','),d(k.bEst),k.dP,d(k.bPar),k.dF,k.ferDir,d(k.total),d(k.usado),d(k.saldo),q(p.nivel||''),k.rm.toFixed(2).replace('.',','),String(k.nDif).replace('.',','),k.ajuste.toFixed(2).replace('.',','),k.rmTot.toFixed(2).replace('.',','),calcTS(p).total.toFixed(1).replace('.',',')].join(';'))});
+  const lines=[['Ano letivo','Professor','Horas letivas','Blocos','Duração bloco (min)','Minutos lecionados','Não letiva (h)','Individual (h)','Estabelecimento/semana (h)','Banco/semana (h)','Dias letivos','Semanas','Banco estabelecimento (h)','Dias de paragem creditados','Banco paragens (h)','Férias marcadas','Direito a férias','Banco total (h)','Usado (h)','Saldo (h)','Nível','Retribuição base (€)','Horas acima/abaixo de 22','Acréscimo/redução mensal (€)','Retribuição mensal a pagar (€)','Dias com subsídio de alimentação','Subsídio de alimentação (€)','Custo total para a entidade após TSU (€)','Tempo de serviço (dias)'].map(q).join(';')];
+  src.forEach(p=>{const k=calc(p);lines.push([`${G.Y}/${G.Y+1}`,q(p.nome||'Sem nome'),String(k.Lh).replace('.',','),k.bt,p.dur,Math.round(k.lec),d(k.nl),d(k.ind),d(k.est),d(k.banco),k.dL,String(+k.semanas.toFixed(2)).replace('.',','),d(k.bEst),k.dP,d(k.bPar),k.dF,k.ferDir,d(k.total),d(k.usado),d(k.saldo),q(p.nivel||''),k.rm.toFixed(2).replace('.',','),String(k.nDif).replace('.',','),k.ajuste.toFixed(2).replace('.',','),k.rmTot.toFixed(2).replace('.',','),k.dSA,k.subAl.toFixed(2).replace('.',','),(k.rm?k.custo:0).toFixed(2).replace('.',','),calcTS(p).total.toFixed(1).replace('.',',')].join(';'))});
   copy(lines.join('\n'),'Copiado. Cole numa folha de cálculo.')});
 
 // ---- blocos adicionais ----
