@@ -405,6 +405,7 @@ textarea{font:inherit;font-size:14px;width:100%;padding:8px 10px;border:1px soli
 <div class="bar" id="foBar" role="img" aria-label="Horas de formação"></div>
 <div class="hint" id="foBigSub"></div>
 <div id="foTri" style="margin-top:12px;font-size:15px"></div>
+<div class="hint so-dir" id="foContrInfo" style="margin-top:4px"></div>
 <h3 style="margin-top:20px">Últimos anos civis</h3>
 <div class="scroll"><table id="foAnos"></table></div>
 <p class="note so-dir">Devidas: vazio = automático (regra de três com as horas letivas atuais; no ano da contratação, proporcional à data de contratação do quadro «Tempo de serviço»). Escreva um valor para corrigir um ano em que o horário foi outro, ou 0 num ano que não conta.</p>
@@ -1209,7 +1210,12 @@ window.addEventListener('hashchange',()=>{if(location.hash==='#atividades'&&!PRO
 // (3 anos para completar, art. 6.º, n.º 3). Objetivo: os últimos 3 anos completos (120h num horário completo).
 var FO_MAX=40,FD=null,FOdel='',FOP=[],FOM=[],foPendTxt='',foMpTxt='',CERT_BUCKET='certificados';
 var foY0=()=>new Date().getFullYear();
-var foAnos=()=>{const y=foY0();return[y-3,y-2,y-1,y]};
+var foContr=s=>(s&&s.ts&&s.ts.contr)||(s&&s.foContr)||'';
+// anos mostrados: os 3 anteriores e o atual, mas nunca antes do ano da contratação na AMOA
+var foAnos=s=>{const y=foY0(),c=foContr(s),cy=c?+c.slice(0,4):0;const l=[y-3,y-2,y-1,y].filter(z=>z>=cy);return l.length?l:[y]};
+// uma formação anterior à contratação não conta (e as da escola nem aparecem nesse professor)
+var foAntes=(s,f)=>{const c=foContr(s),d=f.fim||f.ini;return!!(c&&d&&d<c)};
+var foEscDe=s=>foEsc().filter(f=>!foAntes(s,f));
 var foAno=f=>{const d=f.fim||f.ini;return d?+String(d).slice(0,4):null};
 var ydays=y=>((y%4===0&&y%100!==0)||y%400===0)?366:365;
 var hh=v=>nf(v,1)+'h';
@@ -1218,33 +1224,33 @@ var foEsc=()=>(G.foEsc=G.foEsc||[]);
 var PRES={P:'Presente',J:'Faltou (justificada)',I:'Faltou (injustificada)'};
 var presDe=(s,id)=>(s.foPres&&s.foPres[id])||'P';
 function foDevAuto(s,y){const ref=+s.ref||22,Lh=Math.max(num(s.letivas),0);let h=FO_MAX*Math.min(1,Lh/ref);
-  const c=s.ts&&s.ts.contr;if(c){const cy=+c.slice(0,4);if(cy>y)return 0;if(cy===y){const dd=Math.round((new Date(y,11,31,12)-pd(c))/864e5)+1;h*=Math.max(0,dd)/ydays(y)}}
+  const c=foContr(s);if(c){const cy=+c.slice(0,4);if(cy>y)return 0;if(cy===y){const dd=Math.round((new Date(y,11,31,12)-pd(c))/864e5)+1;h*=Math.max(0,dd)/ydays(y)}}
   return Math.round(h*10)/10}
 function foDev(s,y){const o=(s.foDev||{})[y];return blankStr(o)?foDevAuto(s,y):Math.min(FO_MAX,Math.max(0,num(o)))}
-function calcFO(s){const ys=foAnos(),Y0=foY0(),rows={};
+function calcFO(s){const ys=foAnos(s),Y0=foY0(),rows={};
   ys.forEach(y=>rows[y]={y,dev:foDev(s,y),real:0,inj:0,just:0,feitas:0,cob:0,paraAnt:0,extra:0});
-  foEsc().forEach(f=>{const r=rows[foAno(f)];if(!r)return;const h=Math.max(0,num(f.horas)),p=presDe(s,f.id);if(p==='I')r.inj+=h;else if(p==='J')r.just+=h;else r.real+=h});
-  (s.form||[]).forEach(f=>{const r=rows[foAno(f)];if(r)r.real+=Math.max(0,num(f.horas))});
+  foEscDe(s).forEach(f=>{const r=rows[foAno(f)];if(!r)return;const h=Math.max(0,num(f.horas)),p=presDe(s,f.id);if(p==='I')r.inj+=h;else if(p==='J')r.just+=h;else r.real+=h});
+  (s.form||[]).forEach(f=>{const r=rows[foAno(f)];if(r&&!foAntes(s,f))r.real+=Math.max(0,num(f.horas))});
   // cada ano cobre-se a si próprio; o que sobra passa para o ano anterior e depois para o de antes
   ys.forEach(y=>{const r=rows[y];r.feitas=r.real+r.inj;let rest=r.feitas;
     for(const z of [y,y-1,y-2]){const o=rows[z];if(!o||rest<=0)continue;const t=Math.min(Math.max(0,o.dev-o.cob),rest);o.cob+=t;rest-=t;if(z<y)r.paraAnt+=t}r.extra=rest});
   ys.forEach(y=>{const r=rows[y];r.falta=Math.max(0,Math.round((r.dev-r.cob)*10)/10);r.prazo=y+2;r.estado=r.falta<=0?'ok':(y+2<Y0?'exp':'open')});
   const tri=ys.slice(-3),tDev=tri.reduce((t,y)=>t+rows[y].dev,0),tCob=tri.reduce((t,y)=>t+rows[y].cob,0);
-  return{ys,rows,Y0,cur:rows[Y0],tri:{de:tri[0],ate:tri[2],dev:tDev,cob:tCob,falta:Math.max(0,Math.round((tDev-tCob)*10)/10)}}}
+  return{ys,rows,Y0,cur:rows[Y0],tri:{de:tri[0],ate:tri[tri.length-1],n:tri.length,dev:tDev,cob:tCob,falta:Math.max(0,Math.round((tDev-tCob)*10)/10)}}}
 function resetFD(){FD={tipo:MP?'prof':'escola',titulo:'',entidade:'',ini:'',fim:'',horas:'',mod:'Presencial',acred:false,file:null,cert:null,edit:'',editTipo:''};FOdel=''}
 resetFD();
 function foMsg(t,c){const el=$('foMsg');if(!el)return;el.textContent=t||'';el.style.color=c||''}
 function fdFill(){if(!$('foTit'))return;if(MP)FD.tipo='prof';$('foTipo').value=FD.tipo;$('foTipo').disabled=!!FD.edit;$('foTit').value=FD.titulo;$('foEnt').value=FD.entidade;$('foIni').value=FD.ini;$('foFim').value=FD.fim;$('foHoras').value=FD.horas;$('foMod').value=FD.mod;$('foAcred').checked=!!FD.acred;
   $('foCertInfo').textContent=FD.file?`Certificado anexado: ${FD.file.name} (fica guardado ao ${MP?'enviar':'registar'})`:FD.cert?`Certificado guardado: ${FD.cert.nome}. Para o substituir, arraste outro PDF.`:'Sem certificado anexado.';
   $('foAdd').textContent=MP?'Enviar para validação':FD.edit?'Guardar alterações':FD.tipo==='escola'?'Registar para todos os professores':'Registar neste professor';$('foCancel').hidden=!FD.edit}
-function renderFO(){if(!$('foBand'))return;const c=calcFO(S),r=c.cur,ref=+S.ref||22,Lh=Math.max(num(S.letivas),0),ct=S.ts&&S.ts.contr;
-  $('foQuem').textContent=S.nome||'o professor aberto';
+function renderFO(){if(!$('foBand'))return;const c=calcFO(S),r=c.cur,ref=+S.ref||22,Lh=Math.max(num(S.letivas),0),ct=foContr(S);
+  $('foQuem').textContent=S.nome||'o professor aberto';$('foContrInfo').textContent=foContr(S)?`Contratado na AMOA a ${dPT(foContr(S))}: não aparecem os anos nem as formações da escola anteriores a essa data.`:'Sem data de contratação (quadro «Tempo de serviço»): mostram-se os últimos 4 anos.';
   $('foBigLbl').textContent=`Formação contínua em ${c.Y0} (ano civil)`;
   $('foBig').textContent=`${hh(r.cob)} / ${hh(r.dev)}`;
   const base=!blankStr((S.foDev||{})[c.Y0])?'valor indicado à mão':(Lh>=ref?'horário completo, 40h':`40h × ${nf(Lh)} ÷ ${ref} (regra de três)`)+(ct&&+ct.slice(0,4)===c.Y0?', proporcional à data de contratação':'');
   $('foBigSub').textContent=`Devidas: ${base}. Em ${c.Y0}: ${hh(r.real)} realizadas`+(r.inj?`, ${hh(r.inj)} asseguradas pela escola com falta injustificada`:'')+(r.just?`, ${hh(r.just)} com falta justificada (não contam)`:'')+(r.paraAnt?`; ${hh(r.paraAnt)} passaram para anos anteriores`:'')+'. '+(r.falta?`Faltam ${hh(r.falta)}, a concluir até 31/12/${r.prazo}.`:'Ano completo ✓');
   const p=r.dev?Math.min(100,r.cob/r.dev*100):100;$('foBar').innerHTML=`<div style="width:${p}%;background:var(--teal)"></div>`;$('foBar').setAttribute('aria-label',`${hh(r.cob)} de ${hh(r.dev)} em ${c.Y0}`);
-  const t=c.tri;$('foTri').innerHTML=`<b>Últimos 3 anos (${t.de}–${t.ate}): ${esc(hh(t.cob))} de ${esc(hh(t.dev))}</b>`+(t.falta?` · <span style="color:var(--coral);font-weight:600">faltam ${esc(hh(t.falta))}</span>`:' · <span class="ok">completos ✓</span>');
+  const t=c.tri;$('foTri').innerHTML=`<b>${t.n===3?'Últimos 3 anos':t.n===1?'Desde a contratação':'Desde a contratação'} (${t.de===t.ate?t.de:t.de+'–'+t.ate}): ${esc(hh(t.cob))} de ${esc(hh(t.dev))}</b>`+(t.falta?` · <span style="color:var(--coral);font-weight:600">faltam ${esc(hh(t.falta))}</span>`:' · <span class="ok">completos ✓</span>');
   $('foAnos').innerHTML='<thead><tr><th>Ano civil</th><th class="n">Devidas</th><th class="n">Feitas no ano</th><th class="n">Contam para o ano</th><th class="n">Em falta</th><th>Estado</th></tr></thead><tbody>'+c.ys.slice().reverse().map(y=>{const x=c.rows[y],ov=(S.foDev||{})[y];
     const est=x.estado==='ok'?'<span class="ok">Completo</span>':x.estado==='exp'?`<span style="color:var(--coral)">Prazo terminou a 31/12/${x.prazo}</span>`:`Completar até 31/12/${x.prazo}`;
     const dv=MP?hh(x.dev):`<input type="number" min="0" max="40" step="0.5" inputmode="decimal" data-fy="${y}" value="${esc(ov??'')}" placeholder="${esc(nf(foDevAuto(S,y),1))}" style="width:5.5em;min-height:36px;padding:4px 6px" aria-label="Horas devidas em ${y} (vazio = automático)">`;
@@ -1255,8 +1261,8 @@ function renderFO(){if(!$('foBand'))return;const c=calcFO(S),r=c.cur,ref=+S.ref|
   const podeVer=f=>f.cert&&(!MP||String(f.cert.id).startsWith('prof/'));
   const verBt=(f,k)=>podeVer(f)?`<button type="button" class="ghost sm" data-fv="${k}">Ver</button>${f.cert.onde==='local'?'<div class="hint">só neste navegador</div>':f.cert.onde==='nuvem'?'<div class="hint">só no claude.ai</div>':''}`:'<span class="hint">—</span>';
   const acoes=k=>MP?'':`<button type="button" class="ghost sm" data-fe="${k}">Editar</button> <button type="button" class="ghost sm" data-fx="${k}">${FOdel===k?'Confirmar remoção':'Remover'}</button>`;
-  const fora=f=>{const y=foAno(f);return y==null||y<c.ys[0]||y>c.Y0?`<div class="hint" style="color:var(--coral)">${y==null?'sem data: não conta':`de ${y}: fora dos anos contados`}</div>`:''};
-  const esL=ord(foEsc().map((f,i)=>({f,i})));
+  const fora=f=>{const y=foAno(f);if(foAntes(S,f))return'<div class="hint" style="color:var(--coral)">anterior à contratação na AMOA: não conta</div>';return y==null||y<c.ys[0]||y>c.Y0?`<div class="hint" style="color:var(--coral)">${y==null?'sem data: não conta':`de ${y}: fora dos anos contados`}</div>`:''};
+  const esL=ord(foEscDe(S).map((f,i)=>({f,i})));
   $('foEscTab').innerHTML=esL.length?`<thead><tr><th>Ação de formação</th><th>Datas</th><th class="n">Horas</th><th>Presença${MP?'':' de '+esc(S.nome||'professor')}</th><th>Certificado</th>${MP?'':'<th></th>'}</tr></thead><tbody>`+esL.map(({f})=>{const k='e:'+f.id,pr=presDe(S,f.id);
     const sel=MP?`<span${pr!=='P'?' style="color:var(--coral);font-weight:600"':''}>${PRES[pr]}</span>`:`<select data-fp="${esc(f.id)}" aria-label="Presença de ${esc(S.nome||'professor')} em ${esc(f.titulo)}" style="min-height:36px;padding:4px 6px">${Object.entries(PRES).map(([v,t])=>`<option value="${v}"${v===pr?' selected':''}>${t}</option>`).join('')}</select>`;
     return`<tr${k===FD.edit?' style="background:var(--panel)"':''}><td>${info(f)}${fora(f)}</td><td style="white-space:nowrap">${datas(f)}</td><td class="n">${hh(num(f.horas))}</td><td>${sel}</td><td>${verBt(f,k)}</td>${MP?'':`<td style="white-space:nowrap">${acoes(k)}</td>`}</tr>`}).join('')+'</tbody>':'<tbody><tr><td class="empty">Ainda não há formações promovidas pela escola.</td></tr></tbody>';
