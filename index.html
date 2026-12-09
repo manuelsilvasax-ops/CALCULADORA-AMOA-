@@ -794,8 +794,8 @@ $('months').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if
   lastIso=d;render();const nb=document.querySelector(`[data-d="${d}"]`);nb&&nb.focus()});
 $('parList').addEventListener('change',e=>{const t=e.target,a=A();const p=id=>a.par.find(x=>x.id===+id);
   if(t.dataset.pn){p(t.dataset.pn).nome=t.value||'Paragem';render()}
-  if(t.dataset.pde){p(t.dataset.pde).de=t.value;persist()}
-  if(t.dataset.pat){p(t.dataset.pat).ate=t.value;persist()}});
+  if(t.dataset.pde&&(!t.value||dataOk(t.value))){p(t.dataset.pde).de=t.value;persist()}
+  if(t.dataset.pat&&(!t.value||dataOk(t.value))){p(t.dataset.pat).ate=t.value;persist()}});
 $('parList').addEventListener('click',e=>{const a=A(),mk=e.target.closest('[data-pmk]'),rm=e.target.closest('[data-prm]');
   if(mk){const p=a.par.find(x=>x.id===+mk.dataset.pmk);if(!p.de||!p.ate){flash('Indique as datas De e Até.');return}
     for(const k in a.cal)if(a.cal[k].t==='P'&&a.cal[k].p===p.id)delete a.cal[k];markRange(a.cal,p.de,p.ate,p.id);render()}
@@ -827,7 +827,7 @@ $('ferSug').addEventListener('click',()=>{S.fer[G.Y]=sugFerias(S,G.Y);render()})
 $('ano').addEventListener('change',e=>{G.Y=+e.target.value;lastIso=null;render()});
 
 // ---- formulário e atividades ----
-$('frm').addEventListener('change',e=>{if(e.target.id==='idContr'){tsOf(S).contr=e.target.value;render();return}if(e.target.id==='nivel'&&e.target.value!=='outro'){S.rm='';$('rm').value='';render()}});
+$('frm').addEventListener('change',e=>{if(e.target.id==='idContr'){if(e.target.value&&!dataOk(e.target.value))return;tsOf(S).contr=e.target.value;render();return}if(e.target.id==='nivel'&&e.target.value!=='outro'){S.rm='';$('rm').value='';render()}});
 $('frm').addEventListener('input',e=>{if(e.target.id==='ano'||e.target.id==='pdf'||e.target.dataset.x)return;read();render()});
 $('aDesc').addEventListener('input',e=>{D.desc=e.target.value});
 $('sess').addEventListener('input',e=>{const t=e.target,i=+t.dataset.i;if(!isNaN(i)&&t.dataset.k){D.sess[i][t.dataset.k]=t.value;renderDraft(true)}});
@@ -1017,7 +1017,7 @@ function calcTS(s){const ts=tsOf(s),out={anos:{},total:0,porCat:{amoa:0,o100:0,o
 const nd=v=>(Math.round(v*10)/10).toLocaleString('pt-PT',{maximumFractionDigits:1});
 const amd=d=>{d=Math.round(d);const a=Math.floor(d/365),m=Math.floor((d-a*365)/30),r=d-a*365-m*30;return`${a} ${a===1?'ano':'anos'}, ${m} ${m===1?'mês':'meses'} e ${r} ${r===1?'dia':'dias'}`};
 function renderTS(){{const v=S.tsVisivel!==false;$('tsVis').checked=v;$('tsVisTxt').textContent=v?'Visível para o professor':'Oculto para o professor';$('tsVisHint').textContent=v?'O professor consulta esta área na sua conta.':'O professor não vê esta área. Carregue em Guardar para aplicar.';$('tsBand').style.display=MP&&!v?'none':''}const ts=tsOf(S),c=calcTS(S),rg=regime(ts.contr,ts.sind);
-  $('tsContr').value=ts.contr||'';{const d=foContr(S);$('idContr').value=d;let h='Sem data: prestação de serviços ou data por indicar. Sem data não conta formação.';if(d){const a=new Date(d+'T00:00:00'),n=new Date();let y=n.getFullYear()-a.getFullYear();if(n.getMonth()<a.getMonth()||(n.getMonth()===a.getMonth()&&n.getDate()<a.getDate()))y--;h=a>n?'Ainda não começou.':y<1?'Há menos de 1 ano.':`Há ${y} ano${y>1?'s':''}.`}$('idContrHint').textContent=h}$('tsSind').checked=!!ts.sind;
+  if(document.activeElement!==$('tsContr'))$('tsContr').value=ts.contr||'';{const d=foContr(S);if(document.activeElement!==$('idContr'))$('idContr').value=d;let h='Sem data: prestação de serviços ou data por indicar. Sem data não conta formação.';if(d){const a=new Date(d+'T00:00:00'),n=new Date();let y=n.getFullYear()-a.getFullYear();if(n.getMonth()<a.getMonth()||(n.getMonth()===a.getMonth()&&n.getDate()<a.getDate()))y--;h=a>n?'Ainda não começou.':y<1?'Há menos de 1 ano.':`Há ${y} ano${y>1?'s':''}.`}$('idContrHint').textContent=h}$('tsSind').checked=!!ts.sind;
   $('tsRegime').textContent=rg?`Pelo CCT, ${rg.txt}. Use a categoria correspondente nas declarações de outras escolas (salvo acordo diferente no contrato individual).`:'Indique a data de contratação para ver que percentagem o CCT aplica às outras escolas.';
   const opt=(v,arr)=>arr.map(([a,b])=>`<option value="${esc(a)}"${String(v)===String(a)?' selected':''}>${esc(b)}</option>`).join('');
   const decl=ts.decl.map((d,i)=>({d,i})).sort((x,y)=>(+x.d.ano-+y.d.ano)||String(x.d.ini).localeCompare(String(y.d.ini)));
@@ -1085,7 +1085,7 @@ async function tsUpload(cat,files){files=[...files].filter(f=>/pdf$/i.test(f.typ
 $('tsBand').addEventListener('change',e=>{const t=e.target;
   if(t.dataset.up){tsUpload(t.dataset.up,t.files);t.value='';return}
   if(t.id==='tsVis'){S.tsVisivel=t.checked;render();return}
-  if(t.id==='tsContr'){tsOf(S).contr=t.value;render();return}if(t.id==='tsSind'){tsOf(S).sind=t.checked;render();return}
+  if(t.id==='tsContr'){if(t.value&&!dataOk(t.value))return;tsOf(S).contr=t.value;render();return}if(t.id==='tsSind'){tsOf(S).sind=t.checked;render();return}
   if(t.dataset.ts){const d=tsOf(S).decl[+t.dataset.i];if(!d)return;d[t.dataset.ts]=t.dataset.ts==='ano'?+t.value:t.value;d.lido=false;render()}});
 $('tsBand').addEventListener('click',e=>{const b=e.target.closest('[data-tsr]');if(b){tsOf(S).decl.splice(+b.dataset.tsr,1);render()}});
 // ---- Importar do Leitor de Declarações AMOA (ficheiro .json ou texto colado) ----
@@ -1214,6 +1214,8 @@ window.addEventListener('hashchange',()=>{if(location.hash==='#atividades'&&!PRO
 // (3 anos para completar, art. 6.º, n.º 3). Objetivo: os últimos 3 anos completos (120h num horário completo).
 var FO_MAX=40,FD=null,FOdel='',FOP=[],FOM=[],foPendTxt='',foMpTxt='',CERT_BUCKET='certificados';
 var foY0=()=>new Date().getFullYear();
+// data com ano completo e plausível (as caixas de data passam por 0002, 0020… enquanto se escreve o ano)
+function dataOk(d){const y=+String(d||'').slice(0,4);return/^\d{4}-\d{2}-\d{2}$/.test(d||'')&&y>=1950&&y<=new Date().getFullYear()+1}
 // ano plausível numa data de formação (evita 0002, 202, 20266…)
 var foAnoOk=d=>{const y=+String(d||'').slice(0,4);return/^\d{4}-\d{2}-\d{2}$/.test(d||'')&&y>=1990&&y<=foY0()+1};
 var foContr=s=>(s&&s.ts&&s.ts.contr)||(s&&s.foContr)||'';
@@ -1329,9 +1331,10 @@ async function foLer(file){if(!file)return;if(!(/pdf$/i.test(file.type)||/\.pdf$
     fdFill();foMsg(r.fonte==='nenhum'?'Não consegui ler o certificado (parece digitalizado): preencha à mão. O PDF fica anexado.':
       `Certificado lido${r.fonte==='Claude'?' pelo Claude':''}: confirme os campos e carregue em ${MP?'Enviar para validação':'Registar'}.`+(falta.length?` Não encontrei: ${falta.join(' e ')}.`:'')+(outro?` Atenção: o certificado é de ${String(r.formando)}, não de ${S.nome}.`:''),falta.length||outro||r.fonte==='nenhum'?'var(--coral)':'var(--teal)')}
   catch(e){fdFill();foMsg('Não consegui ler o certificado: preencha à mão. O PDF fica anexado.','var(--coral)')}}
-$('foBand').addEventListener('input',e=>{const t=e.target;if(t.dataset.fd&&t.type!=='file'){FD[t.dataset.fd]=t.type==='checkbox'?t.checked:t.value;if(t.dataset.fd==='tipo')fdFill()}});
+$('foBand').addEventListener('input',e=>{const t=e.target;if(t.dataset.fd&&t.type!=='file'){FD[t.dataset.fd]=t.type==='checkbox'?t.checked:t.value;if(t.dataset.fd==='fim')FD.fimAuto=false;if(t.dataset.fd==='tipo')fdFill()}});
 $('foBand').addEventListener('change',e=>{const t=e.target;if(t.id==='foFile'){foLer(t.files[0]);t.value='';return}
-  if(t.dataset.fd==='ini'&&!FD.fim){FD.fim=t.value;$('foFim').value=t.value}
+  // enquanto se escreve o ano, o navegador passa por 0002, 0020, 0202…: só se copia para o fim um ano completo
+  if(t.dataset.fd==='ini'&&(!FD.fim||FD.fimAuto||!foAnoOk(FD.fim))&&foAnoOk(t.value)){FD.fim=t.value;FD.fimAuto=true;$('foFim').value=t.value}
   if(t.dataset.fp&&!MP){S.foPres=S.foPres||{};if(t.value==='P')delete S.foPres[t.dataset.fp];else S.foPres[t.dataset.fp]=t.value;foSyncL();render();return}
   if(t.dataset.fy&&!MP){S.foDev=S.foDev||{};if(blankStr(t.value))delete S.foDev[t.dataset.fy];else S.foDev[t.dataset.fy]=String(Math.min(FO_MAX,Math.max(0,num(t.value))));foSyncL();render()}});
 {const dz=$('foDrop');['dragenter','dragover'].forEach(ev=>dz.addEventListener(ev,e=>{e.preventDefault();dz.classList.add('over')}));
