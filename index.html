@@ -197,6 +197,7 @@ textarea{font:inherit;font-size:14px;width:100%;padding:8px 10px;border:1px soli
 <div class="row">
 <div class="f"><label for="nome">Professor</label><input id="nome" placeholder="Nome do professor"></div>
 <div class="f"><label for="ano">Ano letivo</label><select id="ano"></select></div>
+<div class="f"><label for="idContr">Trabalha na AMOA desde</label><input id="idContr" type="date" data-x="1"><div class="hint" id="idContrHint"></div></div>
 </div>
 <div class="f so-dir"><label for="email">Email do professor (acesso à aplicação)</label><input id="email" type="email" autocomplete="off" placeholder="email@exemplo.pt"><div class="hint" id="emailHint">Com este email o professor cria a sua conta e vê o horário e o calendário, só para leitura, e regista as suas atividades para a direção validar.</div></div>
 <div class="drop so-dir" id="drop">
@@ -686,7 +687,7 @@ function render(){
   renderDraft();
   // lista
   $('tLista').innerHTML=L.length?L.map((p,i)=>{const id=p.pid||'i'+i,ab=LABERTOS.has(id);
-    const det=ab?(()=>{const k=calc(p),t=calcTS(p).total,it=[['Letivas',esc(nf(k.Lh))+'h'],['Blocos',esc(k.bt)+'×'+esc(p.dur)+'′'],['Estab./sem.',fmt(k.banco)],['Dias letivos',k.dL],['Banco estab.',fmt(k.bEst)],['Paragens',k.dP+' d · '+fmt(k.bPar)],['Férias',k.dF+'/'+k.ferDir],['Banco total','<b>'+fmt(k.total)+'</b>'],['Usado',fmt(k.usado)],['Saldo',fmt(k.saldo)],['Retribuição',(k.rm?eur(k.rmTot):'—')+(k.nDif>0&&k.rm?` <span class="hint">+${eur(k.ajuste)} acum.</span>`:'')],['Formação '+foY0(),(()=>{const f=calcFO(p).cur;return`${nf(f.cob,1)}/${nf(f.dev,1)}h`+(f.falta?` <span class="hint" style="color:var(--coral)">faltam ${nf(f.falta,1)}h</span>`:'')})()],['Tempo de serviço',t?nd(t)+' dias':'—']];
+    const det=ab?(()=>{const k=calc(p),t=calcTS(p).total,it=[['Letivas',esc(nf(k.Lh))+'h'],['Blocos',esc(k.bt)+'×'+esc(p.dur)+'′'],['Estab./sem.',fmt(k.banco)],['Dias letivos',k.dL],['Banco estab.',fmt(k.bEst)],['Paragens',k.dP+' d · '+fmt(k.bPar)],['Férias',k.dF+'/'+k.ferDir],['Banco total','<b>'+fmt(k.total)+'</b>'],['Usado',fmt(k.usado)],['Saldo',fmt(k.saldo)],['Retribuição',(k.rm?eur(k.rmTot):'—')+(k.nDif>0&&k.rm?` <span class="hint">+${eur(k.ajuste)} acum.</span>`:'')],['Formação '+foY0(),(()=>{const f=calcFO(p).cur;if(!f)return'—';return`${nf(f.cob,1)}/${nf(f.dev,1)}h`+(f.falta?` <span class="hint" style="color:var(--coral)">faltam ${nf(f.falta,1)}h</span>`:'')})()],['Tempo de serviço',t?nd(t)+' dias':'—']];
       return`<dl class="lpDet" id="lpd${i}">${it.map(([a,v])=>`<div><dt>${a}</dt><dd>${v}</dd></div>`).join('')}</dl>`})():'';
     return`<div class="lp${i===editIdx?' cur':''}${ab?' open':''}"><div class="lpTop"><button type="button" class="lpNome" data-lx="${esc(id)}" aria-expanded="${ab}" aria-controls="lpd${i}"><span class="lpSeta" aria-hidden="true">›</span>${esc(p.nome||'Sem nome')}${i===editIdx?' <span class="hint">· aberto</span>':''}${(()=>{const dv=nivelDif(p);return dv?` <span class="so-dir" style="color:light-dark(#c0392b,#ff6b5b);font-weight:700;font-size:14px">· nível ${esc(nivelTxt(p.nivel))}, pelas declarações ${esc(dv.nivel)}</span>`:''})()}</button><span class="lpBt"><button type="button" class="ghost sm" data-ll="${i}">Carregar</button> <button type="button" class="ghost sm" data-lr="${i}">Apagar</button></span></div>${det}</div>`}).join(''):'<div class="hint">Nenhum professor guardado ainda.</div>';
   renderHorario();
@@ -823,7 +824,7 @@ $('ferSug').addEventListener('click',()=>{S.fer[G.Y]=sugFerias(S,G.Y);render()})
 $('ano').addEventListener('change',e=>{G.Y=+e.target.value;lastIso=null;render()});
 
 // ---- formulário e atividades ----
-$('frm').addEventListener('change',e=>{if(e.target.id==='nivel'&&e.target.value!=='outro'){S.rm='';$('rm').value='';render()}});
+$('frm').addEventListener('change',e=>{if(e.target.id==='idContr'){tsOf(S).contr=e.target.value;render();return}if(e.target.id==='nivel'&&e.target.value!=='outro'){S.rm='';$('rm').value='';render()}});
 $('frm').addEventListener('input',e=>{if(e.target.id==='ano'||e.target.id==='pdf'||e.target.dataset.x)return;read();render()});
 $('aDesc').addEventListener('input',e=>{D.desc=e.target.value});
 $('sess').addEventListener('input',e=>{const t=e.target,i=+t.dataset.i;if(!isNaN(i)&&t.dataset.k){D.sess[i][t.dataset.k]=t.value;renderDraft(true)}});
@@ -854,7 +855,7 @@ $('tLista').addEventListener('click',e=>{const l=e.target.closest('[data-ll]'),r
   if(r){const i=+r.dataset.lr;L.splice(i,1);if(editIdx===i)editIdx=-1;else if(editIdx>i)editIdx--;render()}});
 $('csv').addEventListener('click',()=>{const d=m=>(m/60).toFixed(2).replace('.',',');const src=L.length?L:[S];
   const lines=[['Ano letivo','Professor','Horas letivas','Blocos','Duração bloco (min)','Minutos lecionados','Não letiva (h)','Individual (h)','Estabelecimento/semana (h)','Banco/semana (h)','Dias letivos','Semanas','Banco estabelecimento (h)','Dias de paragem creditados','Banco paragens (h)','Férias marcadas','Direito a férias','Banco total (h)','Usado (h)','Saldo (h)','Nível','Retribuição base (€)','Horas acima/abaixo de 22','Acréscimo/redução mensal (€)','Retribuição mensal a pagar (€)','Dias com subsídio de alimentação','Subsídio de alimentação (€)','Custo total para a entidade após TSU (€)','Tempo de serviço (dias)','Formação concluída em '+foY0()+' (h)','Formação devida em '+foY0()+' (h)','Formação em falta em '+foY0()+' (h)'].map(q).join(';')];
-  src.forEach(p=>{const k=calc(p);lines.push([`${G.Y}/${G.Y+1}`,q(p.nome||'Sem nome'),String(k.Lh).replace('.',','),k.bt,p.dur,Math.round(k.lec),d(k.nl),d(k.ind),d(k.est),d(k.banco),k.dL,String(+k.semanas.toFixed(2)).replace('.',','),d(k.bEst),k.dP,d(k.bPar),k.dF,k.ferDir,d(k.total),d(k.usado),d(k.saldo),q(p.nivel||''),k.rm.toFixed(2).replace('.',','),String(k.nDif).replace('.',','),k.ajuste.toFixed(2).replace('.',','),k.rmTot.toFixed(2).replace('.',','),k.dSA,k.subAl.toFixed(2).replace('.',','),(k.rm?k.custo:0).toFixed(2).replace('.',','),calcTS(p).total.toFixed(1).replace('.',','),(()=>{const f=calcFO(p).cur;return[f.feitas,f.dev,f.falta].map(v=>String(Math.round(v*10)/10).replace('.',',')).join(';')})()].join(';'))});
+  src.forEach(p=>{const k=calc(p);lines.push([`${G.Y}/${G.Y+1}`,q(p.nome||'Sem nome'),String(k.Lh).replace('.',','),k.bt,p.dur,Math.round(k.lec),d(k.nl),d(k.ind),d(k.est),d(k.banco),k.dL,String(+k.semanas.toFixed(2)).replace('.',','),d(k.bEst),k.dP,d(k.bPar),k.dF,k.ferDir,d(k.total),d(k.usado),d(k.saldo),q(p.nivel||''),k.rm.toFixed(2).replace('.',','),String(k.nDif).replace('.',','),k.ajuste.toFixed(2).replace('.',','),k.rmTot.toFixed(2).replace('.',','),k.dSA,k.subAl.toFixed(2).replace('.',','),(k.rm?k.custo:0).toFixed(2).replace('.',','),calcTS(p).total.toFixed(1).replace('.',','),(()=>{const f=calcFO(p).cur;if(!f)return';;';return[f.feitas,f.dev,f.falta].map(v=>String(Math.round(v*10)/10).replace('.',',')).join(';')})()].join(';'))});
   copy(lines.join('\n'),'Copiado. Cole numa folha de cálculo.')});
 
 // ---- blocos adicionais ----
@@ -1013,7 +1014,7 @@ function calcTS(s){const ts=tsOf(s),out={anos:{},total:0,porCat:{amoa:0,o100:0,o
 const nd=v=>(Math.round(v*10)/10).toLocaleString('pt-PT',{maximumFractionDigits:1});
 const amd=d=>{d=Math.round(d);const a=Math.floor(d/365),m=Math.floor((d-a*365)/30),r=d-a*365-m*30;return`${a} ${a===1?'ano':'anos'}, ${m} ${m===1?'mês':'meses'} e ${r} ${r===1?'dia':'dias'}`};
 function renderTS(){{const v=S.tsVisivel!==false;$('tsVis').checked=v;$('tsVisTxt').textContent=v?'Visível para o professor':'Oculto para o professor';$('tsVisHint').textContent=v?'O professor consulta esta área na sua conta.':'O professor não vê esta área. Carregue em Guardar para aplicar.';$('tsBand').style.display=MP&&!v?'none':''}const ts=tsOf(S),c=calcTS(S),rg=regime(ts.contr,ts.sind);
-  $('tsContr').value=ts.contr||'';$('tsSind').checked=!!ts.sind;
+  $('tsContr').value=ts.contr||'';{const d=foContr(S);$('idContr').value=d;let h='Sem data: prestação de serviços ou data por indicar. Sem data não conta formação.';if(d){const a=new Date(d+'T00:00:00'),n=new Date();let y=n.getFullYear()-a.getFullYear();if(n.getMonth()<a.getMonth()||(n.getMonth()===a.getMonth()&&n.getDate()<a.getDate()))y--;h=a>n?'Ainda não começou.':y<1?'Há menos de 1 ano.':`Há ${y} ano${y>1?'s':''}.`}$('idContrHint').textContent=h}$('tsSind').checked=!!ts.sind;
   $('tsRegime').textContent=rg?`Pelo CCT, ${rg.txt}. Use a categoria correspondente nas declarações de outras escolas (salvo acordo diferente no contrato individual).`:'Indique a data de contratação para ver que percentagem o CCT aplica às outras escolas.';
   const opt=(v,arr)=>arr.map(([a,b])=>`<option value="${esc(a)}"${String(v)===String(a)?' selected':''}>${esc(b)}</option>`).join('');
   const decl=ts.decl.map((d,i)=>({d,i})).sort((x,y)=>(+x.d.ano-+y.d.ano)||String(x.d.ini).localeCompare(String(y.d.ini)));
@@ -1212,9 +1213,10 @@ var FO_MAX=40,FD=null,FOdel='',FOP=[],FOM=[],foPendTxt='',foMpTxt='',CERT_BUCKET
 var foY0=()=>new Date().getFullYear();
 var foContr=s=>(s&&s.ts&&s.ts.contr)||(s&&s.foContr)||'';
 // anos mostrados: os 3 anteriores e o atual, mas nunca antes do ano da contratação na AMOA
-var foAnos=s=>{const y=foY0(),c=foContr(s),cy=c?+c.slice(0,4):0;const l=[y-3,y-2,y-1,y].filter(z=>z>=cy);return l.length?l:[y]};
+// sem data de contratação (ex.: prestação de serviços) não há anos nem formação a contar
+var foAnos=s=>{const y=foY0(),c=foContr(s);if(!c)return[];const cy=+c.slice(0,4);return[y-3,y-2,y-1,y].filter(z=>z>=cy)};
 // uma formação anterior à contratação não conta (e as da escola nem aparecem nesse professor)
-var foAntes=(s,f)=>{const c=foContr(s),d=f.fim||f.ini;return!!(c&&d&&d<c)};
+var foAntes=(s,f)=>{const c=foContr(s),d=f.fim||f.ini;return!c||!!(d&&d<c)};
 var foEscDe=s=>foEsc().filter(f=>!foAntes(s,f));
 var foAno=f=>{const d=f.fim||f.ini;return d?+String(d).slice(0,4):null};
 var ydays=y=>((y%4===0&&y%100!==0)||y%400===0)?366:365;
@@ -1236,7 +1238,8 @@ function calcFO(s){const ys=foAnos(s),Y0=foY0(),rows={};
     for(const z of [y,y-1,y-2]){const o=rows[z];if(!o||rest<=0)continue;const t=Math.min(Math.max(0,o.dev-o.cob),rest);o.cob+=t;rest-=t;if(z<y)r.paraAnt+=t}r.extra=rest});
   ys.forEach(y=>{const r=rows[y];r.falta=Math.max(0,Math.round((r.dev-r.cob)*10)/10);r.prazo=y+2;r.estado=r.falta<=0?'ok':(y+2<Y0?'exp':'open')});
   const tri=ys.slice(-3),tDev=tri.reduce((t,y)=>t+rows[y].dev,0),tCob=tri.reduce((t,y)=>t+rows[y].cob,0);
-  return{ys,rows,Y0,cur:rows[Y0],tri:{de:tri[0],ate:tri[tri.length-1],n:tri.length,dev:tDev,cob:tCob,falta:Math.max(0,Math.round((tDev-tCob)*10)/10)}}}
+  if(!ys.length)return{ys,rows,Y0,semData:true,cur:null,tri:null};
+  return{ys,rows,Y0,cur:rows[Y0]||null,tri:{de:tri[0],ate:tri[tri.length-1],n:tri.length,dev:tDev,cob:tCob,falta:Math.max(0,Math.round((tDev-tCob)*10)/10)}}}
 function resetFD(){FD={tipo:MP?'prof':'escola',titulo:'',entidade:'',ini:'',fim:'',horas:'',mod:'Presencial',acred:false,file:null,cert:null,edit:'',editTipo:''};FOdel=''}
 resetFD();
 function foMsg(t,c){const el=$('foMsg');if(!el)return;el.textContent=t||'';el.style.color=c||''}
@@ -1244,7 +1247,8 @@ function fdFill(){if(!$('foTit'))return;if(MP)FD.tipo='prof';$('foTipo').value=F
   $('foCertInfo').textContent=FD.file?`Certificado anexado: ${FD.file.name} (fica guardado ao ${MP?'enviar':'registar'})`:FD.cert?`Certificado guardado: ${FD.cert.nome}. Para o substituir, arraste outro PDF.`:'Sem certificado anexado.';
   $('foAdd').textContent=MP?'Enviar para validação':FD.edit?'Guardar alterações':FD.tipo==='escola'?'Registar para todos os professores':'Registar neste professor';$('foCancel').hidden=!FD.edit}
 function renderFO(){if(!$('foBand'))return;const c=calcFO(S),r=c.cur,ref=+S.ref||22,Lh=Math.max(num(S.letivas),0),ct=foContr(S);
-  $('foQuem').textContent=S.nome||'o professor aberto';$('foContrInfo').textContent=foContr(S)?`Contratado na AMOA a ${dPT(foContr(S))}: não aparecem os anos nem as formações da escola anteriores a essa data.`:'Sem data de contratação (quadro «Tempo de serviço»): mostram-se os últimos 4 anos.';
+  $('foQuem').textContent=S.nome||'o professor aberto';$('foContrInfo').textContent=foContr(S)?`Contratado na AMOA a ${dPT(foContr(S))}: não aparecem os anos nem as formações da escola anteriores a essa data.`:'';
+  if(c.semData||!r){$('foBigLbl').textContent='Formação contínua';$('foBig').textContent='—';$('foBigSub').textContent='Sem data de contratação na AMOA: não há formação contínua a contar (por exemplo, prestação de serviços). Indique a data no quadro «Tempo de serviço» para os anos aparecerem.';$('foBar').innerHTML='';$('foTri').innerHTML='';$('foAnos').innerHTML='';}else{
   $('foBigLbl').textContent=`Formação contínua em ${c.Y0} (ano civil)`;
   $('foBig').textContent=`${hh(r.cob)} / ${hh(r.dev)}`;
   const base=!blankStr((S.foDev||{})[c.Y0])?'valor indicado à mão':(Lh>=ref?'horário completo, 40h':`40h × ${nf(Lh)} ÷ ${ref} (regra de três)`)+(ct&&+ct.slice(0,4)===c.Y0?', proporcional à data de contratação':'');
@@ -1254,18 +1258,18 @@ function renderFO(){if(!$('foBand'))return;const c=calcFO(S),r=c.cur,ref=+S.ref|
   $('foAnos').innerHTML='<thead><tr><th>Ano civil</th><th class="n">Devidas</th><th class="n">Feitas no ano</th><th class="n">Contam para o ano</th><th class="n">Em falta</th><th>Estado</th></tr></thead><tbody>'+c.ys.slice().reverse().map(y=>{const x=c.rows[y],ov=(S.foDev||{})[y];
     const est=x.estado==='ok'?'<span class="ok">Completo</span>':x.estado==='exp'?`<span style="color:var(--coral)">Prazo terminou a 31/12/${x.prazo}</span>`:`Completar até 31/12/${x.prazo}`;
     const dv=MP?hh(x.dev):`<input type="number" min="0" max="40" step="0.5" inputmode="decimal" data-fy="${y}" value="${esc(ov??'')}" placeholder="${esc(nf(foDevAuto(S,y),1))}" style="width:5.5em;min-height:36px;padding:4px 6px" aria-label="Horas devidas em ${y} (vazio = automático)">`;
-    return`<tr><td>${y}</td><td class="n">${dv}</td><td class="n">${hh(x.feitas)}${x.inj?`<div class="hint">${hh(x.inj)} com falta injustificada</div>`:''}${x.just?`<div class="hint">${hh(x.just)} com falta justificada (não contam)</div>`:''}${x.paraAnt?`<div class="hint">${hh(x.paraAnt)} passaram para anos anteriores</div>`:''}${x.extra>0.05?`<div class="hint">${hh(x.extra)} a mais</div>`:''}</td><td class="n">${hh(x.cob)}</td><td class="n"${x.falta?' style="color:var(--coral);font-weight:600"':''}>${hh(x.falta)}</td><td>${est}</td></tr>`}).join('')+'</tbody>';
+    return`<tr><td>${y}</td><td class="n">${dv}</td><td class="n">${hh(x.feitas)}${x.inj?`<div class="hint">${hh(x.inj)} com falta injustificada</div>`:''}${x.just?`<div class="hint">${hh(x.just)} com falta justificada (não contam)</div>`:''}${x.paraAnt?`<div class="hint">${hh(x.paraAnt)} passaram para anos anteriores</div>`:''}${x.extra>0.05?`<div class="hint">${hh(x.extra)} a mais</div>`:''}</td><td class="n">${hh(x.cob)}</td><td class="n"${x.falta?' style="color:var(--coral);font-weight:600"':''}>${hh(x.falta)}</td><td>${est}</td></tr>`}).join('')+'</tbody>';}
   const ord=l=>l.slice().sort((a,b)=>String(b.f.fim||b.f.ini||'').localeCompare(String(a.f.fim||a.f.ini||'')));
   const info=f=>`<b>${esc(f.titulo)}</b>${f.acred?'<span class="tag">acreditada</span>':''}<div class="days">${esc([f.entidade,f.mod].filter(Boolean).join(' · '))}</div>`;
   const datas=f=>`${esc(dPT(f.ini))}${f.fim&&f.fim!==f.ini?' a '+esc(dPT(f.fim)):''}`;
   const podeVer=f=>f.cert&&(!MP||String(f.cert.id).startsWith('prof/'));
   const verBt=(f,k)=>podeVer(f)?`<button type="button" class="ghost sm" data-fv="${k}">Ver</button>${f.cert.onde==='local'?'<div class="hint">só neste navegador</div>':f.cert.onde==='nuvem'?'<div class="hint">só no claude.ai</div>':''}`:'<span class="hint">—</span>';
   const acoes=k=>MP?'':`<button type="button" class="ghost sm" data-fe="${k}">Editar</button> <button type="button" class="ghost sm" data-fx="${k}">${FOdel===k?'Confirmar remoção':'Remover'}</button>`;
-  const fora=f=>{const y=foAno(f);if(foAntes(S,f))return'<div class="hint" style="color:var(--coral)">anterior à contratação na AMOA: não conta</div>';return y==null||y<c.ys[0]||y>c.Y0?`<div class="hint" style="color:var(--coral)">${y==null?'sem data: não conta':`de ${y}: fora dos anos contados`}</div>`:''};
+  const fora=f=>{const y=foAno(f);if(foAntes(S,f))return`<div class="hint" style="color:var(--coral)">${foContr(S)?'anterior à contratação na AMOA':'sem data de contratação'}: não conta</div>`;return y==null||y<c.ys[0]||y>c.Y0?`<div class="hint" style="color:var(--coral)">${y==null?'sem data: não conta':`de ${y}: fora dos anos contados`}</div>`:''};
   const esL=ord(foEscDe(S).map((f,i)=>({f,i})));
   $('foEscTab').innerHTML=esL.length?`<thead><tr><th>Ação de formação</th><th>Datas</th><th class="n">Horas</th><th>Presença${MP?'':' de '+esc(S.nome||'professor')}</th><th>Certificado</th>${MP?'':'<th></th>'}</tr></thead><tbody>`+esL.map(({f})=>{const k='e:'+f.id,pr=presDe(S,f.id);
     const sel=MP?`<span${pr!=='P'?' style="color:var(--coral);font-weight:600"':''}>${PRES[pr]}</span>`:`<select data-fp="${esc(f.id)}" aria-label="Presença de ${esc(S.nome||'professor')} em ${esc(f.titulo)}" style="min-height:36px;padding:4px 6px">${Object.entries(PRES).map(([v,t])=>`<option value="${v}"${v===pr?' selected':''}>${t}</option>`).join('')}</select>`;
-    return`<tr${k===FD.edit?' style="background:var(--panel)"':''}><td>${info(f)}${fora(f)}</td><td style="white-space:nowrap">${datas(f)}</td><td class="n">${hh(num(f.horas))}</td><td>${sel}</td><td>${verBt(f,k)}</td>${MP?'':`<td style="white-space:nowrap">${acoes(k)}</td>`}</tr>`}).join('')+'</tbody>':'<tbody><tr><td class="empty">Ainda não há formações promovidas pela escola.</td></tr></tbody>';
+    return`<tr${k===FD.edit?' style="background:var(--panel)"':''}><td>${info(f)}${fora(f)}</td><td style="white-space:nowrap">${datas(f)}</td><td class="n">${hh(num(f.horas))}</td><td>${sel}</td><td>${verBt(f,k)}</td>${MP?'':`<td style="white-space:nowrap">${acoes(k)}</td>`}</tr>`}).join('')+'</tbody>':`<tbody><tr><td class="empty">${foContr(S)?'Ainda não há formações promovidas pela escola desde a contratação.':'Sem data de contratação: as formações da escola não se aplicam a este professor.'}</td></tr></tbody>`;
   const prL=ord((S.form||[]).map((f,i)=>({f,i})));
   $('foTab').innerHTML=prL.length?`<thead><tr><th>Ação de formação</th><th>Datas</th><th class="n">Horas</th><th>Certificado</th>${MP?'':'<th></th>'}</tr></thead><tbody>`+prL.map(({f})=>{const k='p:'+f.id;
     return`<tr${k===FD.edit?' style="background:var(--panel)"':''}><td>${info(f)}${f.prof?'<span class="tag">validada</span>':''}${fora(f)}</td><td style="white-space:nowrap">${datas(f)}</td><td class="n">${hh(num(f.horas))}</td><td>${verBt(f,k)}</td>${MP?'':`<td style="white-space:nowrap">${acoes(k)}</td>`}</tr>`}).join('')+`<tr class="tot"><td>Total</td><td></td><td class="n">${hh((S.form||[]).reduce((t,f)=>t+num(f.horas),0))}</td><td></td>${MP?'':'<td></td>'}</tr></tbody>`:`<tbody><tr><td class="empty">${MP?'Ainda não tem formações validadas por sua iniciativa.':'Sem formações por iniciativa deste professor.'}</td></tr></tbody>`;
