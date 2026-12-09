@@ -376,9 +376,41 @@ textarea{font:inherit;font-size:14px;width:100%;padding:8px 10px;border:1px soli
 </div></div>
 </div></section>
 
+<section class="band so-dir" id="foBand" style="border-top:1px solid var(--line)"><div class="wrap">
+<h2>Formação contínua</h2>
+<p class="lede">40 horas por ano civil num horário completo (CCT, art. 6.º); num horário incompleto, regra de três simples (40 × horas letivas ÷ horário completo). Nunca mais de 40 horas, mesmo em acumulação. As horas de cada ano podem ser concluídas até 31 de dezembro do segundo ano seguinte (três anos ao todo, art. 6.º, n.º 3), e as horas concluídas cobrem primeiro o ano mais antigo em falta. A formação é registada à parte: não mexe no banco de horas.</p>
+<div class="grid" style="margin-top:18px">
+<div class="card">
+<div class="drop" id="foDrop">
+<label for="foFile" style="font-weight:600">Certificado da formação (PDF)</label>
+<input type="file" id="foFile" accept="application/pdf,.pdf">
+<div class="hint">Arraste o certificado para aqui: a ação, a entidade, as datas e as horas são preenchidas sozinhas (confirme antes de registar). O certificado fica guardado para consulta.</div>
+<div id="foMsg" role="status" class="hint" style="font-weight:600"></div>
+</div>
+<div class="f"><label for="foTit">Ação de formação</label><input id="foTit" data-fd="titulo" placeholder="Ex.: Pedagogia do instrumento"></div>
+<div class="f"><label for="foEnt">Entidade formadora</label><input id="foEnt" data-fd="entidade" placeholder="Ex.: Centro de Formação de Associação de Escolas"></div>
+<div class="row"><div class="f"><label for="foIni">Início</label><input id="foIni" type="date" data-fd="ini"></div><div class="f"><label for="foFim">Fim</label><input id="foFim" type="date" data-fd="fim"></div></div>
+<div class="row"><div class="f"><label for="foHoras">Horas</label><input id="foHoras" type="number" min="0.5" step="0.5" inputmode="decimal" data-fd="horas"></div><div class="f"><label for="foMod">Modalidade</label><select id="foMod" data-fd="mod"><option>Presencial</option><option>Online (síncrona)</option><option>Online (assíncrona)</option><option>b-learning</option><option>Outra</option></select></div></div>
+<div class="f"><label for="foInic">Iniciativa</label><select id="foInic" data-fd="inic"><option value="escola">Da escola (entidade empregadora)</option><option value="prof">Do professor</option></select></div>
+<label class="chk"><input type="checkbox" id="foAcred" data-fd="acred"><span>Formação acreditada (CCPFC)</span></label>
+<div class="hint" id="foCertInfo"></div>
+<div class="acts"><button type="button" id="foAdd">Registar formação</button><button type="button" class="ghost" id="foCancel" hidden>Cancelar edição</button></div>
+</div>
+<div aria-live="polite">
+<div style="font-size:14px;color:var(--mute)" id="foBigLbl">Formação contínua</div>
+<div class="big" id="foBig" style="font-size:clamp(38px,5vw,60px)">0h / 40h</div>
+<div class="bar" id="foBar" role="img" aria-label="Horas de formação concluídas"></div>
+<div class="hint" id="foBigSub"></div>
+<h3 style="margin-top:20px">Últimos anos civis</h3>
+<div class="scroll"><table id="foAnos"></table></div>
+<p class="note">Devidas: vazio = automático (regra de três com as horas letivas atuais; no ano da contratação, proporcional à data de contratação do quadro «Tempo de serviço»). Escreva um valor para corrigir um ano em que o horário foi outro, ou 0 num ano que não conta.</p>
+</div></div>
+<div class="scroll" style="margin-top:20px"><table class="stack" id="foTab"></table></div>
+</div></section>
+
 <section class="band alt so-dir" id="listaBand"><div class="wrap">
 <h2>Lista de professores</h2>
-<p class="lede">Guarde o cálculo de cada professor. Carregar volta a pôr os dados na calculadora para editar. O calendário de paragens e feriados é comum; as férias, o horário semanal e as atividades são de cada professor.</p>
+<p class="lede">Guarde o cálculo de cada professor. Carregar volta a pôr os dados na calculadora para editar. O calendário de paragens e feriados é comum; as férias, o horário semanal, as atividades e a formação são de cada professor.</p>
 <div class="acts"><button type="button" id="save">Guardar professor na lista</button><button type="button" class="ghost" id="novo">Novo professor</button><button type="button" class="ghost" id="csv">Copiar tabela (CSV para Excel)</button><button type="button" class="ghost" id="expAll">Copiar cópia de segurança</button><button type="button" class="ghost" id="impAllOpen">Importar dados</button><span class="ok" id="msg" role="status"></span></div>
 <div class="lista" id="tLista" style="margin-top:14px"></div>
 <div id="impAllBox" hidden class="card" style="margin-top:14px">
@@ -417,6 +449,12 @@ textarea{font:inherit;font-size:14px;width:100%;padding:8px 10px;border:1px soli
 </div>
 <div class="months" id="ferMonths"></div>
 <div class="mfoot"><button type="button" class="ghost sm" id="ferSug">Sugerir (últimos dias úteis de agosto)</button><button type="button" class="ghost sm" id="ferClr">Limpar férias</button><span style="flex:1"></span><button type="button" id="ferClose">Concluído</button></div>
+</div>
+</div>
+<div id="certModal" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="certTitle">
+<div class="mbox" style="width:min(960px,100%)">
+<div class="mhead"><div><h2 id="certTitle" style="font-size:24px">Certificado</h2><div class="hint" id="certSub" style="margin-top:4px"></div></div><div class="acts" style="margin:0"><a id="certOpen" target="_blank" rel="noopener" hidden style="color:var(--wine);font-weight:600">Abrir num separador</a><button type="button" id="certClose">Fechar</button></div></div>
+<div id="certPages" style="display:grid;gap:12px"></div>
 </div>
 </div>
 <script>
@@ -478,7 +516,7 @@ function renderDisc(){
 $('discBox').addEventListener('click',e=>{const b=e.target.closest('[data-dact]');if(!b)return;discEdit=b.dataset.dact==='edit';renderDisc();if(discEdit)$('discList').querySelector('input')?.focus();else $('discBox').querySelector('[data-dact]')?.focus()});
 $('discBox').addEventListener('change',()=>{S.discAuto=false;S.discManual=true;$('discHint').textContent='';const ok=$('discBox').querySelector('[data-dact="ok"]');if(ok)ok.hidden=!discTexto(S).length});
 function readDisc(){const dl=$('discList');if(!dl)return;S.disc=DISC.filter(x=>dl.querySelector(`[data-disc="${x}"]`)?.checked);const il=$('instList');S.inst=S.disc.includes('Instrumento')?INST.filter(x=>il.querySelector(`[data-inst="${CSS.escape(x)}"]`)?.checked):[];$('instBox').hidden=!S.disc.includes('Instrumento')}
-const blank=()=>({nome:'',ref:22,letivas:22,blocos:29,auto:true,bc:29,dur:45,cargo:false,artistico:false,semanas:'',pct:100,semana:['','','','','',''],ferBase:22,fer4:true,fer2:false,fer:{},extra:[],nivelAuto:true,acts:[],disc:[],inst:[]});
+const blank=()=>({nome:'',ref:22,letivas:22,blocos:29,auto:true,bc:29,dur:45,cargo:false,artistico:false,semanas:'',pct:100,semana:['','','','','',''],ferBase:22,fer4:true,fer2:false,fer:{},extra:[],nivelAuto:true,acts:[],disc:[],inst:[],form:[],foDev:{}});
 let S=blank(),L=[],editIdx=-1,G={Y:curY(),anos:{}};
 try{
   const d=JSON.parse(localStorage.getItem(KEY)||'null');
@@ -582,7 +620,7 @@ function autoBlocos(s){const ref=+s.ref,Lh=Math.min(Math.max(num(s.letivas),0),3
 function syncAuto(){const on=S.auto;$('blocos').readOnly=on;$('blocos').style.opacity=on?.7:1;$('bcWrap').style.visibility=on?'visible':'hidden';
   if(on){const a=autoBlocos(S);S.blocos=a.b;$('blocos').value=a.b;$('blocosHint').textContent=`${nf(num(S.letivas))} × ${num(S.bc)} ÷ ${S.ref} = ${nf(a.exact)} → ${a.b} blocos`+(a.b<Math.round(a.exact)?' (arredondado para baixo para não passar o máximo)':'')}
   else $('blocosHint').textContent=S.horario?'Lido do horário MuSA (só aulas de 45′)':'Introdução manual'}
-function fill(){renderExtra();discEdit=false;renderDisc();F.forEach(k=>$(k).value=S[k]??'');['cargo','artistico','auto','fer4','fer2'].forEach(k=>$(k).checked=!!S[k]);$('nivelAuto').checked=S.nivelAuto!==false;$('letivas').max=33;$('ano').value=G.Y;syncAuto();renderWeekInputs()}
+function fill(){renderExtra();resetFD();fdFill();discEdit=false;renderDisc();F.forEach(k=>$(k).value=S[k]??'');['cargo','artistico','auto','fer4','fer2'].forEach(k=>$(k).checked=!!S[k]);$('nivelAuto').checked=S.nivelAuto!==false;$('letivas').max=33;$('ano').value=G.Y;syncAuto();renderWeekInputs()}
 function read(){['nome','email','ref','letivas','blocos','bc','dur','nivel','rm'].forEach(k=>S[k]=$(k).value);S.ref=22;S.email=String(S.email||'').trim().toLowerCase();{const o=S.email&&L.find((t,i)=>i!==editIdx&&String(t.email||'').toLowerCase()===S.email);$('emailHint').style.color=o?'var(--coral)':'';$('emailHint').textContent=o?`Este email já está na ficha de ${o.nome}. Cada professor precisa de um email diferente.`:'Com este email o professor cria a sua conta e vê o horário e o calendário, só para leitura, e regista as suas atividades para a direção validar.'}readDisc();['cargo','artistico','auto'].forEach(k=>S[k]=$(k).checked);S.nivelAuto=$('nivelAuto').checked;$('letivas').max=33;syncAuto()}
 function renderWeekInputs(){$('week').innerHTML=WD.map((w,i)=>`<div><label for="w${i}" style="text-align:center">${w}</label><input id="w${i}" data-w="${i}" type="number" min="0" max="24" step="0.25" inputmode="decimal" value="${esc(S.semana?.[i]??'')}"></div>`).join('')}
 function nivelOpts(){$('nivel').innerHTML='<option value="">— escolher —</option>'+NIVEIS.map(([g,l])=>`<optgroup label="${esc(g)}">${l.map(([k,v])=>`<option value="${k}">${k} · ${eur(v)}</option>`).join('')}</optgroup>`).join('')+'<option value="outro">Outro valor</option>';$('nivel').value=S.nivel||''}
@@ -638,11 +676,12 @@ function render(){
   renderDraft();
   // lista
   $('tLista').innerHTML=L.length?L.map((p,i)=>{const id=p.pid||'i'+i,ab=LABERTOS.has(id);
-    const det=ab?(()=>{const k=calc(p),t=calcTS(p).total,it=[['Letivas',esc(nf(k.Lh))+'h'],['Blocos',esc(k.bt)+'×'+esc(p.dur)+'′'],['Estab./sem.',fmt(k.banco)],['Dias letivos',k.dL],['Banco estab.',fmt(k.bEst)],['Paragens',k.dP+' d · '+fmt(k.bPar)],['Férias',k.dF+'/'+k.ferDir],['Banco total','<b>'+fmt(k.total)+'</b>'],['Usado',fmt(k.usado)],['Saldo',fmt(k.saldo)],['Retribuição',(k.rm?eur(k.rmTot):'—')+(k.nDif>0&&k.rm?` <span class="hint">+${eur(k.ajuste)} acum.</span>`:'')],['Tempo de serviço',t?nd(t)+' dias':'—']];
+    const det=ab?(()=>{const k=calc(p),t=calcTS(p).total,it=[['Letivas',esc(nf(k.Lh))+'h'],['Blocos',esc(k.bt)+'×'+esc(p.dur)+'′'],['Estab./sem.',fmt(k.banco)],['Dias letivos',k.dL],['Banco estab.',fmt(k.bEst)],['Paragens',k.dP+' d · '+fmt(k.bPar)],['Férias',k.dF+'/'+k.ferDir],['Banco total','<b>'+fmt(k.total)+'</b>'],['Usado',fmt(k.usado)],['Saldo',fmt(k.saldo)],['Retribuição',(k.rm?eur(k.rmTot):'—')+(k.nDif>0&&k.rm?` <span class="hint">+${eur(k.ajuste)} acum.</span>`:'')],['Formação '+foY0(),(()=>{const f=calcFO(p).cur;return`${nf(f.cob,1)}/${nf(f.dev,1)}h`+(f.falta?` <span class="hint" style="color:var(--coral)">faltam ${nf(f.falta,1)}h</span>`:'')})()],['Tempo de serviço',t?nd(t)+' dias':'—']];
       return`<dl class="lpDet" id="lpd${i}">${it.map(([a,v])=>`<div><dt>${a}</dt><dd>${v}</dd></div>`).join('')}</dl>`})():'';
     return`<div class="lp${i===editIdx?' cur':''}${ab?' open':''}"><div class="lpTop"><button type="button" class="lpNome" data-lx="${esc(id)}" aria-expanded="${ab}" aria-controls="lpd${i}"><span class="lpSeta" aria-hidden="true">›</span>${esc(p.nome||'Sem nome')}${i===editIdx?' <span class="hint">· aberto</span>':''}${(()=>{const dv=nivelDif(p);return dv?` <span class="so-dir" style="color:light-dark(#c0392b,#ff6b5b);font-weight:700;font-size:14px">· nível ${esc(nivelTxt(p.nivel))}, pelas declarações ${esc(dv.nivel)}</span>`:''})()}</button><span class="lpBt"><button type="button" class="ghost sm" data-ll="${i}">Carregar</button> <button type="button" class="ghost sm" data-lr="${i}">Apagar</button></span></div>${det}</div>`}).join(''):'<div class="hint">Nenhum professor guardado ainda.</div>';
   renderHorario();
   renderTS();
+  renderFO();
   {const dv=nivelDif(S),av=$('nivelAviso');av.hidden=!dv;av.textContent=dv?`Atenção: o nível escolhido (${nivelTxt(S.nivel)}) é diferente do nível que resulta das declarações de tempo de serviço: ${dv.anos} ${dv.anos===1?'ano completo':'anos completos'} → nível ${dv.nivel} (tabela ${dv.L}, Anexo III).`:''}
   {const na=nivelAuto(S);$('nivel').value=S.nivel||'';$('nivelAutoHint').textContent=na?`${na.anos} ${na.anos===1?'ano completo':'anos completos'} de serviço → nível ${na.nivel} (tabela ${na.L}, Anexo III). Escolha um nível de outra tabela para mudar de tabela.`:(S.nivelAuto===false?'Desligado: o nível é escolhido à mão.':'Carregue as declarações no quadro "Tempo de serviço" para o nível ser escolhido sozinho.')}
   if(c.rm){const n=c.nDif,ac=n>0,inc=n<0;
@@ -804,8 +843,8 @@ $('tLista').addEventListener('click',e=>{const l=e.target.closest('[data-ll]'),r
   if(l){TSABERTO=false;HORABERTO=false;editIdx=+l.dataset.ll;S=Object.assign(blank(),JSON.parse(JSON.stringify(L[editIdx])));resetDraft();fill();render();window.scrollTo({top:0,behavior:'smooth'})}
   if(r){const i=+r.dataset.lr;L.splice(i,1);if(editIdx===i)editIdx=-1;else if(editIdx>i)editIdx--;render()}});
 $('csv').addEventListener('click',()=>{const d=m=>(m/60).toFixed(2).replace('.',',');const src=L.length?L:[S];
-  const lines=[['Ano letivo','Professor','Horas letivas','Blocos','Duração bloco (min)','Minutos lecionados','Não letiva (h)','Individual (h)','Estabelecimento/semana (h)','Banco/semana (h)','Dias letivos','Semanas','Banco estabelecimento (h)','Dias de paragem creditados','Banco paragens (h)','Férias marcadas','Direito a férias','Banco total (h)','Usado (h)','Saldo (h)','Nível','Retribuição base (€)','Horas acima/abaixo de 22','Acréscimo/redução mensal (€)','Retribuição mensal a pagar (€)','Dias com subsídio de alimentação','Subsídio de alimentação (€)','Custo total para a entidade após TSU (€)','Tempo de serviço (dias)'].map(q).join(';')];
-  src.forEach(p=>{const k=calc(p);lines.push([`${G.Y}/${G.Y+1}`,q(p.nome||'Sem nome'),String(k.Lh).replace('.',','),k.bt,p.dur,Math.round(k.lec),d(k.nl),d(k.ind),d(k.est),d(k.banco),k.dL,String(+k.semanas.toFixed(2)).replace('.',','),d(k.bEst),k.dP,d(k.bPar),k.dF,k.ferDir,d(k.total),d(k.usado),d(k.saldo),q(p.nivel||''),k.rm.toFixed(2).replace('.',','),String(k.nDif).replace('.',','),k.ajuste.toFixed(2).replace('.',','),k.rmTot.toFixed(2).replace('.',','),k.dSA,k.subAl.toFixed(2).replace('.',','),(k.rm?k.custo:0).toFixed(2).replace('.',','),calcTS(p).total.toFixed(1).replace('.',',')].join(';'))});
+  const lines=[['Ano letivo','Professor','Horas letivas','Blocos','Duração bloco (min)','Minutos lecionados','Não letiva (h)','Individual (h)','Estabelecimento/semana (h)','Banco/semana (h)','Dias letivos','Semanas','Banco estabelecimento (h)','Dias de paragem creditados','Banco paragens (h)','Férias marcadas','Direito a férias','Banco total (h)','Usado (h)','Saldo (h)','Nível','Retribuição base (€)','Horas acima/abaixo de 22','Acréscimo/redução mensal (€)','Retribuição mensal a pagar (€)','Dias com subsídio de alimentação','Subsídio de alimentação (€)','Custo total para a entidade após TSU (€)','Tempo de serviço (dias)','Formação concluída em '+foY0()+' (h)','Formação devida em '+foY0()+' (h)','Formação em falta em '+foY0()+' (h)'].map(q).join(';')];
+  src.forEach(p=>{const k=calc(p);lines.push([`${G.Y}/${G.Y+1}`,q(p.nome||'Sem nome'),String(k.Lh).replace('.',','),k.bt,p.dur,Math.round(k.lec),d(k.nl),d(k.ind),d(k.est),d(k.banco),k.dL,String(+k.semanas.toFixed(2)).replace('.',','),d(k.bEst),k.dP,d(k.bPar),k.dF,k.ferDir,d(k.total),d(k.usado),d(k.saldo),q(p.nivel||''),k.rm.toFixed(2).replace('.',','),String(k.nDif).replace('.',','),k.ajuste.toFixed(2).replace('.',','),k.rmTot.toFixed(2).replace('.',','),k.dSA,k.subAl.toFixed(2).replace('.',','),(k.rm?k.custo:0).toFixed(2).replace('.',','),calcTS(p).total.toFixed(1).replace('.',','),(()=>{const f=calcFO(p).cur;return[f.feitas,f.dev,f.falta].map(v=>String(Math.round(v*10)/10).replace('.',',')).join(';')})()].join(';'))});
   copy(lines.join('\n'),'Copiado. Cole numa folha de cálculo.')});
 
 // ---- blocos adicionais ----
@@ -1150,6 +1189,127 @@ window.addEventListener('hashchange',()=>{if(location.hash==='#atividades'&&!PRO
     try{if(user){const ps=await user.profiles(Object.keys(n));PN={};for(const k in ps)PN[k]=(ps[k]&&ps[k].name)||''}}catch(e){}
     autoLink();render()},()=>{});
 })();
+
+// ---- formação contínua (ano civil) ----
+// 40h por ano civil num horário completo; incompleto: regra de três; nunca acima das 40h.
+// As horas de um ano podem ser concluídas até 31/12 do segundo ano seguinte; as horas concluídas cobrem primeiro o ano mais antigo em falta.
+var FO_MAX=40,FD=null,FOdel=-1;
+var foY0=()=>new Date().getFullYear();
+var foAnos=()=>{const y=foY0();return[y-3,y-2,y-1,y]};
+var foAno=f=>{const d=f.fim||f.ini;return d?+String(d).slice(0,4):null};
+var ydays=y=>((y%4===0&&y%100!==0)||y%400===0)?366:365;
+var hh=v=>nf(v,1)+'h';
+var dPT=s=>s?pd(s).toLocaleDateString('pt-PT'):'—';
+function foDevAuto(s,y){const ref=+s.ref||22,Lh=Math.max(num(s.letivas),0);let h=FO_MAX*Math.min(1,Lh/ref);
+  const c=s.ts&&s.ts.contr;if(c){const cy=+c.slice(0,4);if(cy>y)return 0;if(cy===y){const dd=Math.round((new Date(y,11,31,12)-pd(c))/864e5)+1;h*=Math.max(0,dd)/ydays(y)}}
+  return Math.round(h*10)/10}
+function foDev(s,y){const o=(s.foDev||{})[y];return blankStr(o)?foDevAuto(s,y):Math.min(FO_MAX,Math.max(0,num(o)))}
+function calcFO(s){const ys=foAnos(),Y0=foY0(),rows={},forms=s.form||[];
+  ys.forEach(y=>rows[y]={y,dev:foDev(s,y),feitas:0,cob:0,paraAnt:0,extra:0});
+  forms.forEach(f=>{const y=foAno(f);if(rows[y])rows[y].feitas+=Math.max(0,num(f.horas))});
+  ys.forEach(y=>{let rest=rows[y].feitas;for(const z of ys){if(z<y-2||z>y||rest<=0)continue;const o=rows[z],t=Math.min(Math.max(0,o.dev-o.cob),rest);o.cob+=t;rest-=t;if(z<y)rows[y].paraAnt+=t}rows[y].extra=rest});
+  ys.forEach(y=>{const r=rows[y];r.falta=Math.max(0,Math.round((r.dev-r.cob)*10)/10);r.prazo=y+2;r.estado=r.falta<=0?'ok':(y+2<Y0?'exp':'open')});
+  return{ys,rows,Y0,cur:rows[Y0]}}
+function resetFD(){FD={titulo:'',entidade:'',ini:'',fim:'',horas:'',mod:'Presencial',inic:'escola',acred:false,file:null,cert:null,edit:-1};FOdel=-1}
+resetFD();
+function foMsg(t,c){const el=$('foMsg');if(!el)return;el.textContent=t||'';el.style.color=c||''}
+function fdFill(){if(!$('foTit'))return;$('foTit').value=FD.titulo;$('foEnt').value=FD.entidade;$('foIni').value=FD.ini;$('foFim').value=FD.fim;$('foHoras').value=FD.horas;$('foMod').value=FD.mod;$('foInic').value=FD.inic;$('foAcred').checked=!!FD.acred;
+  $('foCertInfo').textContent=FD.file?`Certificado anexado: ${FD.file.name} (fica guardado ao registar)`:FD.cert?`Certificado guardado: ${FD.cert.nome}. Para o substituir, arraste outro PDF.`:'Sem certificado anexado.';
+  $('foAdd').textContent=FD.edit>=0?'Guardar alterações':'Registar formação';$('foCancel').hidden=FD.edit<0}
+function renderFO(){if(!$('foBand'))return;const c=calcFO(S),r=c.cur,ref=+S.ref||22,Lh=Math.max(num(S.letivas),0),ct=S.ts&&S.ts.contr;
+  $('foBigLbl').textContent=`Formação contínua em ${c.Y0} (ano civil)`;
+  $('foBig').textContent=`${hh(r.cob)} / ${hh(r.dev)}`;
+  const base=!blankStr((S.foDev||{})[c.Y0])?'valor indicado à mão':(Lh>=ref?'horário completo, 40h':`40h × ${nf(Lh)} ÷ ${ref} (regra de três)`)+(ct&&+ct.slice(0,4)===c.Y0?', proporcional à data de contratação':'');
+  $('foBigSub').textContent=`Devidas: ${base}. ${hh(r.feitas)} de formação concluída em ${c.Y0}`+(r.paraAnt?`, das quais ${hh(r.paraAnt)} cobrem horas em falta de anos anteriores`:'')+'. '+(r.falta?`Faltam ${hh(r.falta)}, a concluir até 31/12/${r.prazo}.`:'Cumprido ✓');
+  const p=r.dev?Math.min(100,r.cob/r.dev*100):100;$('foBar').innerHTML=`<div style="width:${p}%;background:var(--teal)"></div>`;$('foBar').setAttribute('aria-label',`${hh(r.cob)} de ${hh(r.dev)} concluídas`);
+  $('foAnos').innerHTML='<thead><tr><th>Ano civil</th><th class="n">Devidas</th><th class="n">Concluídas no ano</th><th class="n">Contam para o ano</th><th class="n">Em falta</th><th>Estado</th></tr></thead><tbody>'+c.ys.slice().reverse().map(y=>{const x=c.rows[y],ov=(S.foDev||{})[y];
+    const est=x.estado==='ok'?'<span class="ok">Cumprido</span>':x.estado==='exp'?`<span style="color:var(--coral)">Prazo terminou a 31/12/${x.prazo}</span>`:`Concluir até 31/12/${x.prazo}`;
+    return`<tr><td>${y}</td><td class="n"><input type="number" min="0" max="40" step="0.5" inputmode="decimal" data-fy="${y}" value="${esc(ov??'')}" placeholder="${esc(nf(foDevAuto(S,y),1))}" style="width:5.5em;min-height:36px;padding:4px 6px" aria-label="Horas devidas em ${y} (vazio = automático)"></td><td class="n">${hh(x.feitas)}${x.paraAnt?`<div class="hint">${hh(x.paraAnt)} p/ anos anteriores</div>`:''}${x.extra>0.05?`<div class="hint">${hh(x.extra)} a mais</div>`:''}</td><td class="n">${hh(x.cob)}</td><td class="n"${x.falta?' style="color:var(--coral);font-weight:600"':''}>${hh(x.falta)}</td><td>${est}</td></tr>`}).join('')+'</tbody>';
+  const fs=(S.form||[]).map((f,i)=>({f,i})).sort((a,b)=>String(b.f.fim||b.f.ini||'').localeCompare(String(a.f.fim||a.f.ini||'')));
+  $('foTab').innerHTML=fs.length?'<thead><tr><th>Ação de formação</th><th>Datas</th><th class="n">Horas</th><th>Certificado</th><th></th></tr></thead><tbody>'+fs.map(({f,i})=>{const y=foAno(f),fora=y==null||y<c.ys[0]||y>c.Y0;
+    return`<tr${i===FD.edit?' style="background:var(--panel)"':''}><td><b>${esc(f.titulo)}</b>${f.acred?'<span class="tag">acreditada</span>':''}<div class="days">${esc([f.entidade,f.mod,f.inic==='prof'?'por iniciativa do professor':'por iniciativa da escola'].filter(Boolean).join(' · '))}</div>${fora?`<div class="hint" style="color:var(--coral)">${y==null?'sem data: não conta':`de ${y}: fora dos anos contados`}</div>`:''}</td><td style="white-space:nowrap">${esc(dPT(f.ini))}${f.fim&&f.fim!==f.ini?' a '+esc(dPT(f.fim)):''}</td><td class="n">${hh(num(f.horas))}</td><td>${f.cert?`<button type="button" class="ghost sm" data-fv="${i}">Ver</button>${f.cert.onde==='local'?'<div class="hint">só neste navegador</div>':f.cert.onde==='nuvem'?'<div class="hint">só no claude.ai</div>':''}`:'<span class="hint">—</span>'}</td><td style="white-space:nowrap"><button type="button" class="ghost sm" data-fe="${i}">Editar</button> <button type="button" class="ghost sm" data-fx="${i}">${FOdel===i?'Confirmar remoção':'Remover'}</button></td></tr>`}).join('')+`<tr class="tot"><td>Total registado</td><td></td><td class="n">${hh((S.form||[]).reduce((t,f)=>t+num(f.horas),0))}</td><td></td><td></td></tr></tbody>`:'<tbody><tr><td class="empty">Ainda não há formações registadas. Arraste um certificado para a caixa acima ou preencha à mão.</td></tr></tbody>';
+}
+// certificados: na nuvem da calculadora (assets) ou, sem ela, neste navegador (IndexedDB)
+var idbOpen=()=>new Promise((ok,ko)=>{const r=indexedDB.open('amoa-certificados',1);r.onupgradeneeded=()=>r.result.createObjectStore('f');r.onsuccess=()=>ok(r.result);r.onerror=()=>ko(r.error)});
+var idbDo=(mode,fn)=>idbOpen().then(db=>new Promise((ok,ko)=>{const tx=db.transaction('f',mode),q=fn(tx.objectStore('f'));tx.oncomplete=()=>ok(q&&q.result);tx.onerror=()=>ko(tx.error)}));
+var idbPut=(id,b)=>idbDo('readwrite',s=>s.put(b,id)),idbGet=id=>idbDo('readonly',s=>s.get(id)),idbDel=id=>idbDo('readwrite',s=>s.delete(id));
+var CERT_BUCKET='certificados';
+async function guardarCert(file){const id='c'+mkid();
+  if(typeof sb!=='undefined'&&sb){try{const path=(S.pid||'sem-ficha')+'/'+id+'.pdf';const r=await sb.storage.from(CERT_BUCKET).upload(path,file,{contentType:'application/pdf',upsert:false});if(!r.error)return{id:path,nome:file.name,onde:'sb',size:file.size}}catch(e){}}
+  await idbPut(id,file);return{id,nome:file.name,onde:'local',size:file.size}}
+function apagarCert(c){if(!c)return;const usa=t=>(t.form||[]).some(f=>f.cert&&f.cert.id===c.id);if(usa(S)||L.some(usa))return;
+  if(c.onde==='sb'){if(typeof sb!=='undefined'&&sb)sb.storage.from(CERT_BUCKET).remove([c.id]).catch(()=>{})}else if(c.onde==='local')idbDel(c.id).catch(()=>{})}
+var PROMPT_CERT=`Este é um certificado português de uma ação de formação contínua ou profissional de um professor. Responda só com um objeto JSON:
+{"titulo":"designação da ação","entidade":"entidade formadora","formando":"nome do formando","inicio":"AAAA-MM-DD","fim":"AAAA-MM-DD","horas":25,"modalidade":"Presencial","acreditada":true}
+"horas" é a duração total da ação em horas (número). Se só houver uma data de realização, use-a em inicio e fim; não use a data de emissão do certificado. "modalidade": Presencial, Online síncrona, Online assíncrona, b-learning ou outra. "acreditada" é true se o certificado referir acreditação pelo CCPFC ou um número de registo de acreditação. Não invente valores: use null no que não conseguir ler.`;
+function regexCert(t){const T=t.replace(/\s+/g,' '),M={janeiro:1,fevereiro:2,marco:3,abril:4,maio:5,junho:6,julho:7,agosto:8,setembro:9,outubro:10,novembro:11,dezembro:12},ds=[];let m;
+  const add=(y,mo,d)=>{if(mo>=1&&mo<=12&&d>=1&&d<=31)ds.push(`${y}-${String(mo).padStart(2,'0')}-${String(d).padStart(2,'0')}`)};
+  const re1=/\b(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})\b/g;while(m=re1.exec(T))add(+m[3],+m[2],+m[1]);
+  const re2=/\b(\d{1,2})\s+de\s+(janeiro|fevereiro|mar[çc]o|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro)\s+de\s+(\d{4})/gi;while(m=re2.exec(T))add(+m[3],M[norm(m[2])],+m[1]);
+  const h=(/dura[çc][ãa]o[^0-9]{0,40}(\d{1,3}(?:[.,]\d+)?)/i.exec(T)||/(\d{1,3}(?:[.,]\d+)?)\s*(?:horas|h)\b/i.exec(T)||[])[1];
+  const s=[...new Set(ds)].sort();return{inicio:s[0]||null,fim:s[1]||s[0]||null,horas:h?parseFloat(h.replace(',','.')):null}}
+async function pgImg(pg){const v1=pg.getViewport({scale:1}),vp=pg.getViewport({scale:Math.min(2,1400/v1.width)}),cv=document.createElement('canvas');cv.width=vp.width;cv.height=vp.height;
+  const cx=cv.getContext('2d');cx.fillStyle='#fff';cx.fillRect(0,0,cv.width,cv.height);await pg.render({canvasContext:cx,viewport:vp}).promise;return await new Promise(r=>cv.toBlob(r,'image/jpeg',.85))}
+async function lerCert(file){const lib=await getPdfjs(),doc=await lib.getDocument({data:new Uint8Array(await file.arrayBuffer())}).promise;let txt='';const pgs=[];
+  for(let i=1;i<=Math.min(doc.numPages,3);i++){const pg=await doc.getPage(i);pgs.push(pg);txt+=linesFromItems((await pg.getTextContent()).items).join('\n')+'\n'}
+  const temTexto=txt.replace(/\s/g,'').length>80;
+  try{const imgs=[];if(!temTexto)for(const pg of pgs.slice(0,2))imgs.push(await pgImg(pg));
+    const sample=window.claude&&window.claude.use?await window.claude.use('sample'):null;let r=null;
+    if(sample){r=temTexto?await sample.json(PROMPT_CERT+'\n\nTexto do certificado:\n'+txt.slice(0,12000),{modelTier:'default'}):await sample.json(PROMPT_CERT,{images:imgs,modelTier:'default'})}
+    else{const tok=typeof sb!=='undefined'&&sb&&(await sb.auth.getSession()).data.session?.access_token;
+      if(tok){const q=await fetch('/api/ler-certificado',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+tok},body:JSON.stringify(temTexto?{texto:txt.slice(0,12000)}:{imagens:await Promise.all(imgs.map(blobUrl))})});
+        if(q.ok){const j=await q.json();r=j&&j.certificado}}}
+    if(r&&typeof r==='object'&&!Array.isArray(r))return{...r,fonte:'Claude'}}catch(e){}
+  return{...regexCert(txt),fonte:txt.trim()?'texto':'nenhum'}}
+async function foLer(file){if(!file)return;if(!(/pdf$/i.test(file.type)||/\.pdf$/i.test(file.name))){foMsg('Escolha um ficheiro PDF.','var(--coral)');return}
+  FD.file=file;foMsg('A ler o certificado…');fdFill();
+  try{const r=await lerCert(file),okd=v=>typeof v==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(v),falta=[];
+    if(r.titulo)FD.titulo=String(r.titulo).slice(0,200);else if(!FD.titulo)FD.titulo=file.name.replace(/\.pdf$/i,'');
+    if(r.entidade)FD.entidade=String(r.entidade).slice(0,200);
+    if(okd(r.inicio))FD.ini=r.inicio;else falta.push('datas');if(okd(r.fim))FD.fim=r.fim;else if(okd(r.inicio))FD.fim=r.inicio;
+    const h=Number(r.horas);if(h>0&&h<=500)FD.horas=String(h);else falta.push('horas');
+    const md=String(r.modalidade||'');if(/b-?learning|mist/i.test(md))FD.mod='b-learning';else if(/ass[ií]ncron/i.test(md))FD.mod='Online (assíncrona)';else if(/online|dist[âa]ncia|s[ií]ncron/i.test(md))FD.mod='Online (síncrona)';else if(/presencial/i.test(md))FD.mod='Presencial';
+    if(r.acreditada===true)FD.acred=true;
+    const outro=r.formando&&S.nome&&!nomeOk(S.nome,String(r.formando));
+    fdFill();foMsg(r.fonte==='nenhum'?'Não consegui ler o certificado (parece digitalizado): preencha à mão. O PDF fica anexado.':
+      `Certificado lido${r.fonte==='Claude'?' pelo Claude':''}: confirme os campos e carregue em Registar formação.`+(falta.length?` Não encontrei: ${falta.join(' e ')}.`:'')+(outro?` Atenção: o certificado é de ${String(r.formando)}, não de ${S.nome}.`:''),falta.length||outro||r.fonte==='nenhum'?'var(--coral)':'var(--teal)')}
+  catch(e){fdFill();foMsg('Não consegui ler o certificado: preencha à mão. O PDF fica anexado.','var(--coral)')}}
+$('foBand').addEventListener('input',e=>{const t=e.target;if(t.dataset.fd&&t.type!=='file')FD[t.dataset.fd]=t.type==='checkbox'?t.checked:t.value});
+$('foBand').addEventListener('change',e=>{const t=e.target;if(t.id==='foFile'){foLer(t.files[0]);t.value='';return}
+  if(t.dataset.fd==='ini'&&!FD.fim){FD.fim=t.value;$('foFim').value=t.value}
+  if(t.dataset.fy){S.foDev=S.foDev||{};if(blankStr(t.value))delete S.foDev[t.dataset.fy];else S.foDev[t.dataset.fy]=String(Math.min(FO_MAX,Math.max(0,num(t.value))));render()}});
+{const dz=$('foDrop');['dragenter','dragover'].forEach(ev=>dz.addEventListener(ev,e=>{e.preventDefault();dz.classList.add('over')}));
+ ['dragleave','drop'].forEach(ev=>dz.addEventListener(ev,e=>{e.preventDefault();dz.classList.remove('over')}));dz.addEventListener('drop',e=>foLer(e.dataTransfer.files[0]))}
+$('foAdd').addEventListener('click',async()=>{const h=num(FD.horas),ini=FD.ini||FD.fim,fim=FD.fim||FD.ini;
+  if(!FD.titulo.trim()||!(h>0)||!ini){foMsg('Preencha a ação de formação, a data e as horas.','var(--coral)');return}
+  if(fim<ini){foMsg('A data de fim é anterior à de início.','var(--coral)');return}
+  if((S.form||[]).some((f,i)=>i!==FD.edit&&norm(f.titulo)===norm(FD.titulo)&&f.ini===ini)){foMsg('Esta formação já está registada (mesma ação e mesma data).','var(--coral)');return}
+  const old=FD.edit>=0&&S.form[FD.edit]?S.form[FD.edit].cert:null;let cert=FD.cert,aviso='';
+  if(FD.file){$('foAdd').disabled=true;foMsg('A guardar o certificado…');try{cert=await guardarCert(FD.file)}catch(e){aviso=' Não foi possível guardar o certificado.'}$('foAdd').disabled=false}
+  const f={id:(FD.edit>=0&&S.form[FD.edit]&&S.form[FD.edit].id)||mkid(),titulo:FD.titulo.trim().slice(0,200),entidade:FD.entidade.trim().slice(0,200),ini,fim,horas:String(h),mod:FD.mod,inic:FD.inic,acred:!!FD.acred,cert:cert||null};
+  S.form=S.form||[];if(FD.edit>=0&&S.form[FD.edit])S.form[FD.edit]=f;else S.form.push(f);
+  if(old&&(!cert||old.id!==cert.id))apagarCert(old);
+  const y=+fim.slice(0,4),Y0=foY0();resetFD();fdFill();render();
+  foMsg(`Formação registada: ${hh(h)} em ${y}.`+(y<Y0-3||y>Y0?` Fora dos anos contados (${Y0-3} a ${Y0}).`:'')+aviso,aviso?'var(--coral)':'var(--teal)')});
+$('foCancel').addEventListener('click',()=>{resetFD();fdFill();foMsg('');renderFO()});
+$('foTab').addEventListener('click',e=>{const v=e.target.closest('[data-fv]'),ed=e.target.closest('[data-fe]'),rm=e.target.closest('[data-fx]');
+  if(v){const f=S.form[+v.dataset.fv];if(f&&f.cert)verCert(f.cert,f.titulo)}
+  if(ed){const i=+ed.dataset.fe,f=S.form[i];FD={titulo:f.titulo||'',entidade:f.entidade||'',ini:f.ini||'',fim:f.fim||'',horas:f.horas||'',mod:f.mod||'Presencial',inic:f.inic||'escola',acred:!!f.acred,file:null,cert:f.cert||null,edit:i};FOdel=-1;fdFill();foMsg('');renderFO();$('foTit').scrollIntoView({behavior:'smooth',block:'center'})}
+  if(rm){const i=+rm.dataset.fx;if(FOdel!==i){FOdel=i;renderFO();return}const f=S.form.splice(i,1)[0];FOdel=-1;if(FD.edit===i){resetFD();fdFill()}else if(FD.edit>i)FD.edit--;apagarCert(f&&f.cert);render()}});
+async function verCert(c,tit){const m=$('certModal');m.hidden=false;document.body.style.overflow='hidden';$('certTitle').textContent=tit||'Certificado';$('certSub').textContent=(c.nome||'')+(c.onde==='local'?' · guardado neste navegador':'');
+  const a=$('certOpen');a.hidden=true;let url='';
+  const box=$('certPages');box.innerHTML='<p class="hint">A abrir o certificado…</p>';$('certClose').focus();
+  try{let blob;if(c.onde==='sb'){const r=await sb.storage.from(CERT_BUCKET).download(c.id);if(r.error)throw{};blob=r.data}else if(c.onde==='local'){blob=await idbGet(c.id);if(!blob)throw{code:'local'}}else throw{code:'outro'};
+    url=URL.createObjectURL(new Blob([blob],{type:'application/pdf'}));a.href=url;a.hidden=false;a.dataset.url=url;const buf=await blob.arrayBuffer();
+    const lib=await getPdfjs(),doc=await lib.getDocument({data:new Uint8Array(buf)}).promise;box.innerHTML='';const W=Math.min(box.clientWidth||900,1000);
+    for(let i=1;i<=doc.numPages;i++){const pg=await doc.getPage(i),v1=pg.getViewport({scale:1}),vp=pg.getViewport({scale:Math.min(3,W*(window.devicePixelRatio||1)/v1.width)}),cv=document.createElement('canvas');
+      cv.width=vp.width;cv.height=vp.height;cv.style.cssText='width:100%;height:auto;background:#fff;border:1px solid var(--line);border-radius:8px';cv.setAttribute('role','img');cv.setAttribute('aria-label','Página '+i+' do certificado');box.appendChild(cv);await pg.render({canvasContext:cv.getContext('2d'),viewport:vp}).promise}}
+  catch(e){box.innerHTML='';const p=document.createElement('p');p.className='empty';p.textContent=e&&e.code==='local'?'Este certificado foi guardado noutro navegador e não está disponível aqui.':e&&e.code==='outro'?'Este certificado foi guardado na versão do claude.ai e não está disponível aqui: arraste-o de novo em Editar.':'Não foi possível abrir o certificado.';box.appendChild(p)}}
+var closeCert=()=>{$('certModal').hidden=true;document.body.style.overflow='';$('certPages').innerHTML='';const a=$('certOpen');if(a.dataset.url){URL.revokeObjectURL(a.dataset.url);a.dataset.url=''}};
+$('certClose').addEventListener('click',closeCert);
+$('certModal').addEventListener('click',e=>{if(e.target===$('certModal'))closeCert()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('certModal').hidden)closeCert()});
+fdFill();
 
 G.tab=G.tab||'2025';setTab(G.tab);$('tabSal').value=G.tab;nivelOpts();
 $('expAll').addEventListener('click',()=>{read();copy(JSON.stringify({tipo:'amoa-backup',v:1,S,L,editIdx,G}),'Cópia de segurança copiada: guarde-a num ficheiro de texto.')});
