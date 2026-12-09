@@ -382,7 +382,7 @@ textarea{font:inherit;font-size:14px;width:100%;padding:8px 10px;border:1px soli
 
 <section class="band" id="foBand" style="border-top:1px solid var(--line)"><div class="wrap">
 <h2>Formação contínua</h2>
-<p class="lede so-dir">40 horas por ano civil num horário completo (CCT, art. 6.º); num horário incompleto, regra de três (40 × horas letivas ÷ horário completo), nunca mais de 40 horas. As formações promovidas pela escola valem para todos os professores: em cada professor indica-se se esteve presente ou se faltou. A falta injustificada conta como formação assegurada pela escola (art. 4.º, al. i) e art. 33.º, n.º 6); a falta justificada não conta e as horas continuam em falta. As formações por iniciativa do professor são enviadas por ele e contam depois de validadas. As horas de cada ano cobrem primeiro esse ano; as que sobram passam para o ano anterior e depois para o de antes (3 anos para completar, art. 6.º, n.º 3). Não mexe no banco de horas.</p>
+<p class="lede so-dir">40 horas por ano civil num horário completo (CCT, art. 6.º); num horário incompleto, regra de três (40 × horas letivas ÷ horário completo), nunca mais de 40 horas. As formações promovidas pela escola valem para todos os professores: em cada professor indica-se se esteve presente ou se faltou. A falta injustificada conta como formação assegurada pela escola (art. 4.º, al. i) e art. 33.º, n.º 6); a falta justificada não conta e as horas continuam em falta. As formações por iniciativa do professor são enviadas por ele e contam depois de validadas. As horas de cada ano completam primeiro o ano mais antigo que ainda tem horas em falta (é o primeiro a terminar o prazo), depois o seguinte e só no fim o próprio ano (3 anos para completar, art. 6.º, n.º 3). Não mexe no banco de horas.</p>
 <p class="lede so-prof">As suas horas de formação contínua: 40 horas por ano civil num horário completo, ou proporcionais ao seu horário. As formações promovidas pela escola são registadas pela direção. As que fizer por sua iniciativa, envie-as aqui com o certificado: contam depois de validadas pela direção. As horas a mais num ano completam os dois anos anteriores.</p>
 <div class="card so-dir" id="foPendBox" style="margin:14px 0"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center"><b style="font-size:15px">Formações enviadas pelos professores</b><button type="button" class="ghost sm" id="foPendReload">Atualizar</button></div><div class="hint" id="foPendMsg" role="status"></div><div id="foPendList"></div></div>
 <div class="grid" style="margin-top:18px">
@@ -1210,7 +1210,7 @@ window.addEventListener('hashchange',()=>{if(location.hash==='#atividades'&&!PRO
 //   Presente: realizada. Falta injustificada: a escola assegurou-a (art. 4.º, al. i); art. 33.º, n.º 6): conta como assegurada, não gera crédito.
 //   Falta justificada: não conta; as horas continuam em falta.
 // Formações por iniciativa do professor: o professor envia-as; contam depois de validadas pela direção.
-// Distribuição: as horas de um ano cobrem primeiro esse ano; as que sobram passam para o ano anterior e depois para o de antes
+// Distribuição: as horas de um ano completam primeiro o ano mais antigo ainda em falta (o primeiro a fechar o prazo), depois o seguinte e só no fim o próprio ano
 // (3 anos para completar, art. 6.º, n.º 3). Objetivo: os últimos 3 anos completos (120h num horário completo).
 var FO_MAX=40,FD=null,FOdel='',FOP=[],FOM=[],foPendTxt='',foMpTxt='',CERT_BUCKET='certificados';
 var foY0=()=>new Date().getFullYear();
@@ -1236,9 +1236,9 @@ function calcFO(s){const ys=foAnos(s),Y0=foY0(),rows={};
   ys.forEach(y=>rows[y]={y,dev:foDev(s,y),real:0,inj:0,just:0,feitas:0,cob:0,paraAnt:0,extra:0});
   foEscDe(s).forEach(f=>{const r=rows[foAno(f)];if(!r)return;const h=Math.max(0,num(f.horas)),p=presDe(s,f.id);if(p==='I')r.inj+=h;else if(p==='J')r.just+=h;else r.real+=h});
   (s.form||[]).forEach(f=>{const r=rows[foAno(f)];if(r&&!foAntes(s,f))r.real+=Math.max(0,num(f.horas))});
-  // cada ano cobre-se a si próprio; o que sobra passa para o ano anterior e depois para o de antes
+  // do ano mais antigo para o mais recente: y-2, y-1 e só depois o próprio ano
   ys.forEach(y=>{const r=rows[y];r.feitas=r.real+r.inj;let rest=r.feitas;
-    for(const z of [y,y-1,y-2]){const o=rows[z];if(!o||rest<=0)continue;const t=Math.min(Math.max(0,o.dev-o.cob),rest);o.cob+=t;rest-=t;if(z<y)r.paraAnt+=t}r.extra=rest});
+    for(const z of [y-2,y-1,y]){const o=rows[z];if(!o||rest<=0)continue;const t=Math.min(Math.max(0,o.dev-o.cob),rest);o.cob+=t;rest-=t;if(z<y)r.paraAnt+=t}r.extra=rest});
   ys.forEach(y=>{const r=rows[y];r.falta=Math.max(0,Math.round((r.dev-r.cob)*10)/10);r.prazo=y+2;r.estado=r.falta<=0?'ok':(y+2<Y0?'exp':'open')});
   const tri=ys.slice(-3),tDev=tri.reduce((t,y)=>t+rows[y].dev,0),tCob=tri.reduce((t,y)=>t+rows[y].cob,0);
   if(!ys.length)return{ys,rows,Y0,semData:true,cur:null,tri:null};
@@ -1255,7 +1255,7 @@ function renderFO(){if(!$('foBand'))return;const c=calcFO(S),r=c.cur,ref=+S.ref|
   $('foBigLbl').textContent=`Formação contínua em ${c.Y0} (ano civil)`;
   $('foBig').textContent=`${hh(r.cob)} / ${hh(r.dev)}`;
   const base=!blankStr((S.foDev||{})[c.Y0])?'valor indicado à mão':(Lh>=ref?'horário completo, 40h':`40h × ${nf(Lh)} ÷ ${ref} (regra de três)`)+(ct&&+ct.slice(0,4)===c.Y0?', proporcional à data de contratação':'');
-  $('foBigSub').textContent=`Devidas: ${base}. Em ${c.Y0}: ${hh(r.real)} realizadas`+(r.inj?`, ${hh(r.inj)} asseguradas pela escola com falta injustificada`:'')+(r.just?`, ${hh(r.just)} com falta justificada (não contam)`:'')+(r.paraAnt?`; ${hh(r.paraAnt)} passaram para anos anteriores`:'')+'. '+(r.falta?`Faltam ${hh(r.falta)}, a concluir até 31/12/${r.prazo}.`:'Ano completo ✓');
+  $('foBigSub').textContent=`Devidas: ${base}. Em ${c.Y0}: ${hh(r.real)} realizadas`+(r.inj?`, ${hh(r.inj)} asseguradas pela escola com falta injustificada`:'')+(r.just?`, ${hh(r.just)} com falta justificada (não contam)`:'')+(r.paraAnt?`; ${hh(r.paraAnt)} foram para anos anteriores (o mais antigo primeiro)`:'')+'. '+(r.falta?`Faltam ${hh(r.falta)}, a concluir até 31/12/${r.prazo}.`:'Ano completo ✓');
   const p=r.dev?Math.min(100,r.cob/r.dev*100):100;$('foBar').innerHTML=`<div style="width:${p}%;background:var(--teal)"></div>`;$('foBar').setAttribute('aria-label',`${hh(r.cob)} de ${hh(r.dev)} em ${c.Y0}`);
   const t=c.tri;$('foTri').innerHTML=`<b>${t.n===3?'Últimos 3 anos':t.n===1?'Desde a contratação':'Desde a contratação'} (${t.de===t.ate?t.de:t.de+'–'+t.ate}): ${esc(hh(t.cob))} de ${esc(hh(t.dev))}</b>`+(t.falta?` · <span style="color:var(--coral);font-weight:600">faltam ${esc(hh(t.falta))}</span>`:' · <span class="ok">completos ✓</span>');
   $('foAnos').innerHTML='<thead><tr><th>Ano civil</th><th class="n">Devidas</th><th class="n">Feitas no ano</th><th class="n">Contam para o ano</th><th class="n">Em falta</th><th>Estado</th></tr></thead><tbody>'+c.ys.slice().reverse().map(y=>{const x=c.rows[y],ov=(S.foDev||{})[y];
