@@ -34,6 +34,7 @@ h1{font-size:clamp(30px,4vw,44px)}h2{font-size:clamp(24px,2.6vw,32px);margin-bot
 .lede{color:var(--mute);max-width:80ch;margin:8px 0 0;font-size:13.5px;line-height:1.5}
 header.band{border-bottom:1px solid var(--line);padding-bottom:20px}
 /* modo professor: só identificação, horário, calendário (leitura) e as suas atividades */
+#prevBar{position:sticky;top:0;z-index:50;display:none;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;padding:8px 12px;background:var(--wine);color:#fff;font-weight:600;font-size:14px}body.prev #prevBar{display:flex}#prevBar button{background:#fff;color:var(--wine);border:0}
 .so-prof{display:none}body.mp .so-prof{display:block}body.mp .so-dir{display:none!important}
 body.mp section .wrap.grid{display:block;max-width:760px}
 body.mp #usoBand .two{grid-template-columns:minmax(0,1fr);max-width:760px;margin:0 auto}
@@ -184,8 +185,9 @@ textarea{font:inherit;font-size:14px;width:100%;padding:8px 10px;border:1px soli
 <p class="hint" style="margin-top:16px;border-top:1px solid var(--line);padding-top:12px">Professores: entrem com o email que a direção pôs na vossa ficha (na primeira vez, carreguem em Criar conta). Veem o vosso horário e o calendário e registam as vossas atividades. Também podem registar atividades sem conta na página <a href="/registo">registo de atividades</a>.</p>
 </div>
 </div>
+<div id="prevBar" role="status"><span id="prevTxt"></span><button type="button" class="sm" id="prevSair">Voltar à vista da direção</button></div>
 <header class="band"><div class="wrap">
-<div class="topo"><img class="logo" src="/logo-amoa.jpg" alt="Academia de Música de Oliveira de Azeméis" width="640" height="376"><div class="userbar"><span id="who"></span><button type="button" class="ghost sm" id="pwBtn" hidden>Mudar palavra-passe</button><button type="button" class="ghost sm" id="logout" hidden>Sair</button></div></div>
+<div class="topo"><img class="logo" src="/logo-amoa.jpg" alt="Academia de Música de Oliveira de Azeméis" width="640" height="376"><div class="userbar"><span id="who"></span><button type="button" class="ghost sm so-dir" id="verProf" hidden>Ver como professor</button><button type="button" class="ghost sm" id="pwBtn" hidden>Mudar palavra-passe</button><button type="button" class="ghost sm" id="logout" hidden>Sair</button></div></div>
 <div id="nomeTopo" class="profnome" aria-live="polite" hidden><small>Professor</small><b></b><i></i></div>
 <h1 id="h1">Gestão pessoal administrativa AMOA</h1>
 <div id="cloud" class="hint" role="status" style="font-weight:600;margin-top:6px"></div>
@@ -1334,7 +1336,7 @@ $('foBand').addEventListener('change',e=>{const t=e.target;if(t.id==='foFile'){f
 $('foAdd').addEventListener('click',async()=>{const h=num(FD.horas),ini=FD.ini||FD.fim,fim=FD.fim||FD.ini,tit=FD.titulo.trim();
   if(!tit||!(h>0)||h>500||!ini){foMsg('Preencha a ação de formação, a data e as horas.','var(--coral)');return}
   if(fim<ini){foMsg('A data de fim é anterior à de início.','var(--coral)');return}
-  if(MP)return foEnviar({tit,h,ini,fim});
+  if(MP){if(PREV){alert('Pré-visualização: o professor envia daqui a formação para validação. Nada foi enviado.');return}return foEnviar({tit,h,ini,fim})}
   const ed=foAchar(FD.edit),tipo=ed?ed.tipo:FD.tipo,lista=tipo==='escola'?foEsc():(S.form=S.form||[]);
   if(lista.some(f=>(!ed||f.id!==ed.f.id)&&norm(f.titulo)===norm(tit)&&f.ini===ini)){foMsg('Esta formação já está registada (mesma ação e mesma data).','var(--coral)');return}
   const old=ed?ed.f.cert:null;let cert=FD.cert,aviso='';
@@ -1396,13 +1398,13 @@ $('foPendList').addEventListener('click',async e=>{const c=e.target.closest('[da
     FOP=FOP.filter(x=>x.id!==o.id);foPendTxt=`Formação validada: conta na ficha de ${t.nome||'o professor'}.`;render()}
   if(no){no.disabled=true;try{await tratarFo(no.dataset.fpno,'recusada');FOP=FOP.filter(x=>x.id!==no.dataset.fpno);foPendTxt='Formação recusada.'}catch(err){foPendTxt='Não foi possível recusar. Tente outra vez.'}renderFoPend()}});
 $('foPendReload').addEventListener('click',()=>{foPendTxt='';carregarFoPend()});
-$('foMpReload').addEventListener('click',async()=>{foMpTxt='';try{await recarregarProf()}catch(e){}carregarMinhasFo()});
+$('foMpReload').addEventListener('click',async()=>{if(PREV)return;foMpTxt='';try{await recarregarProf()}catch(e){}carregarMinhasFo()});
 fdFill();
 
 G.tab=G.tab||'2025';setTab(G.tab);$('tabSal').value=G.tab;nivelOpts();
 $('expAll').addEventListener('click',()=>{read();copy(JSON.stringify({tipo:'amoa-backup',v:1,S,L,editIdx,G}),'Cópia de segurança copiada: guarde-a num ficheiro de texto.')});
 function travar(){document.querySelectorAll('#frm input,#frm select,#frm textarea,#frm button,#calendario input,#calendario select,#calendario button,#tsBand input,#tsBand select,#tsBand button').forEach(x=>{if(!['tsVer','parVer','horVer'].includes(x.id))x.disabled=true})}
-render=(r=>function(){r();if(MP)travar()})(render);
+render=(r=>function(){r();if(MP)travar();try{verBtn()}catch(e){}})(render);
 fill();render();
 // ---- base de dados da AMOA (Supabase) ----
 // estado/geral: calendário, professor aberto, ordem da lista · professores/<pid>: um registo por professor
@@ -1439,7 +1441,7 @@ async function iniciarNuvem(){
     if(r.geral){aplicarNuvem(r.geral,r.profs);cloudOn=true;cloudMsg('Dados carregados da base de dados ✓','var(--teal)')}
     else{cloudOn=true;ensurePids();cloudMsg('A copiar os dados deste navegador para a base de dados…');await doSync()}
     // alterações feitas noutro computador chegam aqui
-    const remoto=p=>{const n=p.new||{};if(n.atualizado_por===CLIENT)return;clearTimeout(remoteT);remoteT=setTimeout(async()=>{if(syncT||syncing){remoteT=setTimeout(()=>remoto(p),2000);return}
+    const remoto=p=>{const n=p.new||{};if(PREV||n.atualizado_por===CLIENT)return;clearTimeout(remoteT);remoteT=setTimeout(async()=>{if(syncT||syncing){remoteT=setTimeout(()=>remoto(p),2000);return}
       try{const r2=await lerNuvem();if(!r2.geral)return;const j=JSON.stringify({G:r2.geral.G,S:r2.geral.S,editIdx:r2.geral.editIdx,ordem:r2.geral.ordem});
         const pj=r2.profs.map(x=>JSON.stringify(Object.assign(x.data||{},{pid:x.pid}))).join('\n'),lj=L.map(t=>JSON.stringify(t)).join('\n');if(j===lastW.geral&&pj===lj)return;
         aplicarNuvem(r2.geral,r2.profs);cloudMsg('Atualizado com alterações feitas noutro computador ✓','var(--teal)')}catch(e){}},700)};
@@ -1448,6 +1450,20 @@ async function iniciarNuvem(){
   }catch(e){cloudMsg('Não foi possível ligar à base de dados: os dados ficam neste navegador.','var(--coral)')}
   carregarPendentes();carregarDirecao();carregarFoPend()}
 
+// ---- pré-visualização: a direção vê a ficha aberta como o professor a vê (nada é gravado) ----
+let PREV=false;
+const PCAMPOS=['nome','disc','inst','horario','letivas','blocos','bc','dur','auto','extra','semana','fer','ferBase','fer4','fer2','acts','ref','pct','semanas','cargo','artistico','semVer','form','foPres','foDev'];
+function verBtn(){const b=$('verProf');if(b)b.hidden=MP||!(S&&(S.nome||S.pid))}
+$('verProf').addEventListener('click',async()=>{if(MP)return;
+  if(syncT){clearTimeout(syncT);syncT=null;try{await doSync()}catch(e){}}
+  const p={};PCAMPOS.forEach(k=>{if(S[k]!==undefined)p[k]=JSON.parse(JSON.stringify(S[k]))});
+  const tv=S.tsVisivel!==false;if(tv&&S.ts)p.ts=JSON.parse(JSON.stringify(S.ts));
+  Object.assign(p,{pid:S.pid,tsVisivel:tv,foContr:(S.ts&&S.ts.contr)||''});
+  const nome=S.nome||'este professor';PREV=true;cloudOn=false;document.body.classList.add('prev');
+  $('prevTxt').textContent=`Pré-visualização: está a ver o que ${nome} vê na sua conta. Nada do que fizer aqui é gravado.`;
+  modoProf({G:JSON.parse(JSON.stringify(G)),p});window.scrollTo(0,0)});
+$('prevSair').addEventListener('click',()=>location.reload());
+
 // ---- modo professor: vê a sua ficha (sem tempo de serviço nem vencimento) e regista atividades ----
 let MPP=[],mpMsgTxt='';
 function modoProf(d){MP=true;document.body.classList.add('mp');
@@ -1455,8 +1471,8 @@ function modoProf(d){MP=true;document.body.classList.add('mp');
   $('h1').textContent='Gestão pessoal administrativa AMOA';
   document.querySelector('header .lede').textContent='O seu horário e o calendário do ano letivo, só para consulta. Em baixo regista as suas atividades externas (concertos, audições, captação de alunos); a direção valida-as antes de contarem no banco de horas.';
   $('usoTitle').textContent='As minhas atividades';$('aDescLbl').textContent='Registar nova atividade';$('addAct').textContent='Enviar para validação';
-  cloudMsg('');resetDraft();fill();render();carregarMinhas();carregarMinhasFo()}
-async function recarregarProf(){const m=await sb.rpc('meu_professor');if(!m.error&&m.data){const keep=D;G=Object.assign({Y:curY(),anos:{}},m.data.G||{});S=Object.assign(blank(),m.data.p||{},{nivelAuto:false});fill();D=keep;render()}}
+  cloudMsg('');resetDraft();fill();render();verBtn();if(PREV){MPP=[];mpMsgTxt='Na pré-visualização não aparecem as atividades à espera de validação.';renderMinhas();FOM=[];foMpTxt='Na pré-visualização não aparecem as formações à espera de validação.';renderFoMinhas();return}carregarMinhas();carregarMinhasFo()}
+async function recarregarProf(){if(PREV)return;const m=await sb.rpc('meu_professor');if(!m.error&&m.data){const keep=D;G=Object.assign({Y:curY(),anos:{}},m.data.G||{});S=Object.assign(blank(),m.data.p||{},{nivelAuto:false});fill();D=keep;render()}}
 async function carregarMinhas(){const r=await sb.from('atividades_pendentes').select('id,atividade,sessoes,estado,criado,tratado').neq('estado','validada').order('criado',{ascending:false}).limit(60);
   if(r.error){mpMsgTxt='Não foi possível ler as suas atividades. Carregue em Atualizar.';renderMinhas();return}MPP=r.data||[];renderMinhas()}
 function renderMinhas(){$('mpMsg').textContent=mpMsgTxt;const box=$('mpList');
@@ -1465,8 +1481,8 @@ function renderMinhas(){$('mpMsg').textContent=mpMsgTxt;const box=$('mpList');
     return`<div style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--line);font-size:14px"><span>${esc(o.atividade)} · <b>${fmt(m)}</b> · <span style="color:${rec?'var(--coral)':'var(--mute)'};font-weight:600">${rec?'recusada pela direção':'à espera de validação'}</span><span class="hint" style="display:block">${ss.map(x=>`${esc(dataPT(x.data))} ${esc(x.ent)}–${esc(x.sai)}`).join('; ')}</span></span>${rec?'':`<button type="button" class="ghost sm" data-mpd="${esc(o.id)}">Apagar</button>`}</div>`}).join('')}
 $('mpList').addEventListener('click',async e=>{const b=e.target.closest('[data-mpd]');if(!b||!confirm('Apagar esta atividade? A direção deixa de a ver.'))return;b.disabled=true;
   const r=await sb.from('atividades_pendentes').delete().eq('id',b.dataset.mpd);mpMsgTxt=r.error?'Não foi possível apagar. Tente outra vez.':'Atividade apagada.';carregarMinhas()});
-$('mpReload').addEventListener('click',async()=>{mpMsgTxt='';await recarregarProf();carregarMinhas()});
-$('addAct').addEventListener('click',async e=>{if(!MP)return;e.stopImmediatePropagation();
+$('mpReload').addEventListener('click',async()=>{if(PREV)return;mpMsgTxt='';await recarregarProf();carregarMinhas()});
+$('addAct').addEventListener('click',async e=>{if(!MP)return;e.stopImmediatePropagation();if(PREV){alert('Pré-visualização: o professor envia daqui as atividades para validação. Nada foi enviado.');return}
   const v=D.sess.filter(x=>x.data||x.ent||x.sai);
   if(!v.length||v.some(x=>!x.data||!x.ent||!x.sai||dur(x.ent,x.sai)<=0)){renderDraft(false,true);$('sessTot').textContent='Preencha a data, a entrada e a saída de cada período.';return}
   if(v.length>31){$('sessTot').textContent='No máximo 31 períodos por atividade. Divida-a em duas.';return}
