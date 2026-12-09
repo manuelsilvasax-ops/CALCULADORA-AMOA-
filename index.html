@@ -1215,9 +1215,9 @@ window.addEventListener('hashchange',()=>{if(location.hash==='#atividades'&&!PRO
 var FO_MAX=40,FD=null,FOdel='',FOP=[],FOM=[],foPendTxt='',foMpTxt='',CERT_BUCKET='certificados';
 var foY0=()=>new Date().getFullYear();
 var foContr=s=>(s&&s.ts&&s.ts.contr)||(s&&s.foContr)||'';
-// anos mostrados: os 3 anteriores e o atual, mas nunca antes do ano da contratação na AMOA
+// anos mostrados: só os que ainda estão dentro do prazo de 3 anos (o atual e os 2 anteriores), nunca antes da contratação na AMOA
 // sem data de contratação (ex.: prestação de serviços) não há anos nem formação a contar
-var foAnos=s=>{const y=foY0(),c=foContr(s);if(!c)return[];const cy=+c.slice(0,4);return[y-3,y-2,y-1,y].filter(z=>z>=cy)};
+var foAnos=s=>{const y=foY0(),c=foContr(s);if(!c)return[];const cy=+c.slice(0,4);return[y-2,y-1,y].filter(z=>z>=cy)};
 // uma formação anterior à contratação não conta (e as da escola nem aparecem nesse professor)
 var foAntes=(s,f)=>{const c=foContr(s),d=f.fim||f.ini;return!c||!!(d&&d<c)};
 var foEscDe=s=>foEsc().filter(f=>!foAntes(s,f));
