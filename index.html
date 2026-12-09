@@ -1557,7 +1557,7 @@ $('pwForm').addEventListener('submit',async e=>{e.preventDefault();const a=$('pw
 // ---- entrada com conta ----
 const authMsg=(t,c)=>{$('authMsg').textContent=t;$('authMsg').style.color=c||''};
 const traduz=e=>{const m=String(e&&e.message||'');return /Invalid login/i.test(m)?'Email ou palavra-passe errados.':/not confirmed/i.test(m)?'Ainda não confirmou o email: abra a mensagem que recebeu e carregue no link.':/already registered/i.test(m)?'Já existe uma conta com este email: carregue em Entrar.':/at least|Password should/i.test(m)?'A palavra-passe tem de ter pelo menos 8 caracteres.':/rate limit|security purposes/i.test(m)?'Demasiadas tentativas: espere um minuto e tente de novo.':/fetch|network/i.test(m)?'Sem ligação à base de dados: verifique a internet.':'Não foi possível: '+m};
-let arrancou=false;
+let arrancou=false,ABRIR='';
 async function aposEntrar(session){if(!session){$('auth').hidden=false;$('logout').hidden=true;$('who').textContent='';$('authOut').hidden=true;return}
   ME=session.user;$('who').textContent=ME.email;$('logout').hidden=false;$('pwBtn').hidden=false;
   if(ME.user_metadata&&ME.user_metadata.trocar_pw)setTimeout(()=>abrirPw(true),0);
@@ -1567,7 +1567,10 @@ async function aposEntrar(session){if(!session){$('auth').hidden=false;$('logout
     if(m.error||!m.data){$('auth').hidden=false;$('authOut').hidden=false;authMsg(m.error?'Não foi possível verificar o acesso. Tente de novo.':`A conta ${ME.email} não está ligada a nenhum professor. Peça à direção para pôr este email na sua ficha.`,'var(--coral)');return}
     $('auth').hidden=true;document.body.style.overflow='';authMsg('');if(!arrancou){arrancou=true;modoProf(m.data)}return}
   $('auth').hidden=true;document.body.style.overflow='';authMsg('');
-  if(!arrancou){arrancou=true;iniciarNuvem()}}
+  if(!arrancou){arrancou=true;Promise.resolve(iniciarNuvem()).then(abrirPedido,abrirPedido)}}
+// entrada vinda da app de gestão pedagógica: a direção pode pedir uma ficha para abrir
+function abrirPedido(){if(!ABRIR)return;const i=L.findIndex(p=>String(p.email||'').toLowerCase()===ABRIR);ABRIR='';if(i<0)return;
+  TSABERTO=false;HORABERTO=false;editIdx=i;S=Object.assign(blank(),JSON.parse(JSON.stringify(L[i])));resetDraft();fill();render();window.scrollTo(0,0)}
 if(!sb){authMsg('Não foi possível carregar a ligação à base de dados. Verifique a internet e recarregue a página.','var(--coral)')}
 else{
   document.body.style.overflow='hidden';
@@ -1579,9 +1582,14 @@ else{
     const r=await sb.auth.resetPasswordForEmail(email,{redirectTo:location.origin});authMsg(r.error?traduz(r.error):'Se a conta existir, recebe um email para escolher uma nova palavra-passe.',r.error?'var(--coral)':'var(--teal)')});
   const sair=async()=>{await sb.auth.signOut();location.reload()};
   $('authOut').addEventListener('click',sair);$('logout').addEventListener('click',sair);
+  (async()=>{const h=new URLSearchParams(location.hash.slice(1)),th=h.get('gestao'),he=h.get('gestao_erro');
+  if(th||he)history.replaceState(null,'',location.pathname+location.search);
+  if(th){authMsg('A entrar a partir da gestão pedagógica…');const v=await sb.auth.verifyOtp({token_hash:th,type:'magiclink'});
+    if(v.error)authMsg('Não foi possível entrar a partir da gestão pedagógica (o link já foi usado ou expirou). Volte a carregar no botão ou entre com a palavra-passe.','var(--coral)');else ABRIR=(h.get('abrir')||'').toLowerCase()}
+  if(he)authMsg({sem_acesso:'Este email não tem ficha de professor nem acesso de direção na calculadora.',expirado:'O link da gestão pedagógica expirou. Volte a carregar no botão.',usado:'Este link já foi usado. Volte a carregar no botão na gestão pedagógica.'}[he]||'Não foi possível entrar a partir da gestão pedagógica. Entre com a palavra-passe ou tente de novo.','var(--coral)');
   sb.auth.onAuthStateChange((ev,session)=>{
     if(ev==='PASSWORD_RECOVERY'){setTimeout(async()=>{const p=prompt('Escolha a nova palavra-passe (mínimo 8 caracteres):');if(p&&p.length>=8){const r=await sb.auth.updateUser({password:p});alert(r.error?traduz(r.error):'Palavra-passe alterada.')}},0);}
-    if(ev==='INITIAL_SESSION'||ev==='SIGNED_IN'||ev==='SIGNED_OUT')setTimeout(()=>aposEntrar(session),0)});
+    if(ev==='INITIAL_SESSION'||ev==='SIGNED_IN'||ev==='SIGNED_OUT')setTimeout(()=>aposEntrar(session),0)})})();
 }
 }
 </script>
