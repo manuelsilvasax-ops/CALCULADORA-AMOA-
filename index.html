@@ -182,12 +182,13 @@ textarea{font:inherit;font-size:14px;width:100%;padding:8px 10px;border:1px soli
 <div class="acts"><button type="button" class="ghost sm" id="authReset">Esqueci-me da palavra-passe</button><button type="button" class="ghost sm" id="authOut" hidden>Sair desta conta</button></div>
 </form>
 <div id="authMsg" role="status" style="margin-top:12px;font-size:14px;font-weight:600"></div>
+<p class="hint" style="margin-top:12px">Tem conta na Gestão Pedagógica AMOA? <a href="https://gest-amoa.vercel.app">Entre por lá</a> e escolha «Gestão Pessoal Administrativa» (não precisa de outra palavra-passe).</p>
 <p class="hint" style="margin-top:16px;border-top:1px solid var(--line);padding-top:12px">Professores: entrem com o email que a direção pôs na vossa ficha (na primeira vez, carreguem em Criar conta). Veem o vosso horário e o calendário e registam as vossas atividades. Também podem registar atividades sem conta na página <a href="/registo">registo de atividades</a>.</p>
 </div>
 </div>
 <div id="prevBar" role="status"><span id="prevTxt"></span><button type="button" class="sm" id="prevSair">Voltar à vista da direção</button></div>
 <header class="band"><div class="wrap">
-<div class="topo"><img class="logo" src="/logo-amoa.jpg" alt="Academia de Música de Oliveira de Azeméis" width="640" height="376"><div class="userbar"><span id="who"></span><button type="button" class="ghost sm so-dir" id="verProf" hidden>Ver como professor</button><button type="button" class="ghost sm" id="pwBtn" hidden>Mudar palavra-passe</button><button type="button" class="ghost sm" id="logout" hidden>Sair</button></div></div>
+<div class="topo"><img class="logo" src="/logo-amoa.jpg" alt="Academia de Música de Oliveira de Azeméis" width="640" height="376"><div class="userbar"><span id="who"></span><button type="button" class="ghost sm" id="gpBtn" onclick="location.href='https://gest-amoa.vercel.app/dashboard'">Gestão Pedagógica ↗</button><button type="button" class="ghost sm so-dir" id="verProf" hidden>Ver como professor</button><button type="button" class="ghost sm" id="pwBtn" hidden>Mudar palavra-passe</button><button type="button" class="ghost sm" id="logout" hidden>Sair</button></div></div>
 <div id="nomeTopo" class="profnome" aria-live="polite" hidden><small>Professor</small><b></b><i></i></div>
 <h1 id="h1">Gestão pessoal administrativa AMOA</h1>
 <div id="cloud" class="hint" role="status" style="font-weight:600;margin-top:6px"></div>
