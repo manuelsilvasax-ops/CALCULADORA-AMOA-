@@ -397,7 +397,7 @@ textarea{font:inherit;font-size:14px;width:100%;padding:8px 10px;border:1px soli
 </div>
 <div class="f"><label for="foTit">Ação de formação</label><input id="foTit" data-fd="titulo" maxlength="200" placeholder="Ex.: Pedagogia do instrumento"></div>
 <div class="f"><label for="foEnt">Entidade formadora</label><input id="foEnt" data-fd="entidade" maxlength="200" placeholder="Ex.: Centro de Formação de Associação de Escolas"></div>
-<div class="row"><div class="f"><label for="foIni">Início</label><input id="foIni" type="date" data-fd="ini"></div><div class="f"><label for="foFim">Fim</label><input id="foFim" type="date" data-fd="fim"></div></div>
+<div class="row"><div class="f"><label for="foIni">Início</label><input id="foIni" type="date" min="1990-01-01" max="2099-12-31" data-fd="ini"></div><div class="f"><label for="foFim">Fim</label><input id="foFim" type="date" min="1990-01-01" max="2099-12-31" data-fd="fim"></div></div>
 <div class="row"><div class="f"><label for="foHoras">Horas</label><input id="foHoras" type="number" min="0.5" max="500" step="0.5" inputmode="decimal" data-fd="horas"></div><div class="f"><label for="foMod">Modalidade</label><select id="foMod" data-fd="mod"><option>Presencial</option><option>Online (síncrona)</option><option>Online (assíncrona)</option><option>b-learning</option><option>Outra</option></select></div></div>
 <label class="chk"><input type="checkbox" id="foAcred" data-fd="acred"><span>Formação acreditada (CCPFC)</span></label>
 <div class="hint" id="foCertInfo"></div>
@@ -1214,6 +1214,8 @@ window.addEventListener('hashchange',()=>{if(location.hash==='#atividades'&&!PRO
 // (3 anos para completar, art. 6.º, n.º 3). Objetivo: os últimos 3 anos completos (120h num horário completo).
 var FO_MAX=40,FD=null,FOdel='',FOP=[],FOM=[],foPendTxt='',foMpTxt='',CERT_BUCKET='certificados';
 var foY0=()=>new Date().getFullYear();
+// ano plausível numa data de formação (evita 0002, 202, 20266…)
+var foAnoOk=d=>{const y=+String(d||'').slice(0,4);return/^\d{4}-\d{2}-\d{2}$/.test(d||'')&&y>=1990&&y<=foY0()+1};
 var foContr=s=>(s&&s.ts&&s.ts.contr)||(s&&s.foContr)||'';
 // anos mostrados: só os que ainda estão dentro do prazo de 3 anos (o atual e os 2 anteriores), nunca antes da contratação na AMOA
 // sem data de contratação (ex.: prestação de serviços) não há anos nem formação a contar
@@ -1316,7 +1318,7 @@ async function lerCert(file){const lib=await getPdfjs(),doc=await lib.getDocumen
 async function foLer(file){if(!file)return;if(!(/pdf$/i.test(file.type)||/\.pdf$/i.test(file.name))){foMsg('Escolha um ficheiro PDF.','var(--coral)');return}
   if(file.size>20*1024*1024){foMsg('O PDF tem mais de 20 MB: reduza-o antes de o anexar.','var(--coral)');return}
   FD.file=file;foMsg('A ler o certificado…');fdFill();
-  try{const r=await lerCert(file),okd=v=>typeof v==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(v),falta=[];
+  try{const r=await lerCert(file),okd=v=>typeof v==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(v)&&foAnoOk(v),falta=[];
     if(r.titulo)FD.titulo=String(r.titulo).slice(0,200);else if(!FD.titulo)FD.titulo=file.name.replace(/\.pdf$/i,'').slice(0,200);
     if(r.entidade)FD.entidade=String(r.entidade).slice(0,200);
     if(okd(r.inicio))FD.ini=r.inicio;else falta.push('datas');if(okd(r.fim))FD.fim=r.fim;else if(okd(r.inicio))FD.fim=r.inicio;
@@ -1336,7 +1338,8 @@ $('foBand').addEventListener('change',e=>{const t=e.target;if(t.id==='foFile'){f
  ['dragleave','drop'].forEach(ev=>dz.addEventListener(ev,e=>{e.preventDefault();dz.classList.remove('over')}));dz.addEventListener('drop',e=>foLer(e.dataTransfer.files[0]))}
 $('foAdd').addEventListener('click',async()=>{const h=num(FD.horas),ini=FD.ini||FD.fim,fim=FD.fim||FD.ini,tit=FD.titulo.trim();
   if(!tit||!(h>0)||h>500||!ini){foMsg('Preencha a ação de formação, a data e as horas.','var(--coral)');return}
-  if(fim<ini){foMsg('A data de fim é anterior à de início.','var(--coral)');return}
+  if(!foAnoOk(ini)||!foAnoOk(fim)){foMsg(`Verifique o ano ${!foAnoOk(fim)?'da data de fim':'da data de início'}: tem de ter 4 algarismos, entre 1990 e ${foY0()+1} (por exemplo ${foY0()}).`,'var(--coral)');return}
+  if(fim<ini){foMsg('A data de fim é anterior à de início. Corrija uma das datas.','var(--coral)');return}
   if(MP){if(PREV){alert('Pré-visualização: o professor envia daqui a formação para validação. Nada foi enviado.');return}return foEnviar({tit,h,ini,fim})}
   const ed=foAchar(FD.edit),tipo=ed?ed.tipo:FD.tipo,lista=tipo==='escola'?foEsc():(S.form=S.form||[]);
   if(lista.some(f=>(!ed||f.id!==ed.f.id)&&norm(f.titulo)===norm(tit)&&f.ini===ini)){foMsg('Esta formação já está registada (mesma ação e mesma data).','var(--coral)');return}
