@@ -1,6 +1,6 @@
 // Lê certificados de ações de formação com o Claude, através do Vercel AI Gateway.
 // Recebe o texto do PDF (ou, se for digitalizado, até 2 imagens das páginas) e devolve os campos do certificado.
-// Só a direção pode usar: o pedido traz a sessão Supabase e confirmamos com a RPC sou_direcao().
+// Só a direção e os professores com ficha podem usar: o pedido traz a sessão Supabase (RPC sou_direcao() ou meu_professor()).
 const SB_URL = 'https://alnnjuseidqavtlnfolf.supabase.co';
 const SB_KEY = 'sb_publishable_MOvX9YqFHWkJV-JT5zjBMQ_j9Z5n5uL';
 const MODELO = 'anthropic/claude-sonnet-5.5';
@@ -18,7 +18,16 @@ module.exports = async (req, res) => {
       headers: { apikey: SB_KEY, Authorization: 'Bearer ' + jwt, 'Content-Type': 'application/json' },
       body: '{}'
     });
-    if (!r.ok || (await r.json()) !== true) return res.status(403).json({ erro: 'sem_permissao' });
+    let ok = r.ok && (await r.json()) === true;
+    if (!ok) { // professores com ficha também podem ler os seus certificados
+      const m = await fetch(SB_URL + '/rest/v1/rpc/meu_professor', {
+        method: 'POST',
+        headers: { apikey: SB_KEY, Authorization: 'Bearer ' + jwt, 'Content-Type': 'application/json' },
+        body: '{}'
+      });
+      ok = m.ok && !!(await m.json());
+    }
+    if (!ok) return res.status(403).json({ erro: 'sem_permissao' });
   } catch (e) { return res.status(502).json({ erro: 'supabase' }); }
 
   const { texto, imagens } = req.body || {};
