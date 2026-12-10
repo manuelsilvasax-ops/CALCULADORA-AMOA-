@@ -198,7 +198,7 @@ textarea{font:inherit;font-size:14px;width:100%;padding:8px 10px;border:1px soli
 </div>
 <div id="prevBar" role="status"><span id="prevTxt"></span><button type="button" class="sm" id="prevSair">Voltar à vista da direção</button></div>
 <header class="band"><div class="wrap">
-<div class="topo"><img class="logo" src="/logo-amoa.jpg" alt="Academia de Música de Oliveira de Azeméis" width="640" height="376"><div class="userbar"><span id="who"></span><button type="button" class="ghost sm" id="gpBtn" onclick="location.href='https://gest-amoa.vercel.app/dashboard'">Gestão Pedagógica ↗</button><button type="button" class="ghost sm so-dir" id="verProf" hidden>Ver como professor</button><button type="button" class="ghost sm" id="pwBtn" hidden>Mudar palavra-passe</button><button type="button" class="ghost sm" id="logout" hidden>Sair</button></div></div>
+<div class="topo"><img class="logo" src="/logo-amoa.jpg" alt="Academia de Música de Oliveira de Azeméis" width="640" height="376"><div class="userbar"><span id="who"></span><button type="button" class="ghost sm" id="gpBtn" onclick="location.href='https://gest-amoa.vercel.app/dashboard'">Gestão Pedagógica ↗</button><button type="button" class="ghost sm" id="vistaBtn" hidden></button><button type="button" class="ghost sm so-dir" id="verProf" hidden>Ver como professor</button><button type="button" class="ghost sm" id="pwBtn" hidden>Mudar palavra-passe</button><button type="button" class="ghost sm" id="logout" hidden>Sair</button></div></div>
 <div id="nomeTopo" class="profnome" aria-live="polite" hidden><small>Professor</small><b></b><i></i></div>
 <h1 id="h1">Gestão pessoal administrativa AMOA</h1>
 <div id="cloud" class="hint" role="status" style="font-weight:600;margin-top:6px"></div>
@@ -1594,6 +1594,15 @@ async function aposEntrar(session){if(!session){$('auth').hidden=false;$('logout
   if(!r.data){const m=await sb.rpc('meu_professor');
     if(m.error||!m.data){$('auth').hidden=false;$('authOut').hidden=false;authMsg(m.error?'Não foi possível verificar o acesso. Tente de novo.':`A conta ${ME.email} não está ligada a nenhum professor. Peça à direção para pôr este email na sua ficha.`,'var(--coral)');return}
     $('auth').hidden=true;document.body.style.overflow='';authMsg('');if(!arrancou){arrancou=true;modoProf(m.data)}return}
+  // Direção que também é professor (o mesmo email na lista da direção e numa ficha): pode trabalhar só como
+  // professor, na sua ficha e a sério (envia atividades e formações), com um botão para voltar à vista da direção.
+  // A escolha fica guardada neste navegador. Um pedido para abrir uma ficha (vindo da gestão pedagógica) abre sempre a vista da direção.
+  const mf=await sb.rpc('meu_professor');
+  if(!mf.error&&mf.data){const vb=$('vistaBtn'),comoProf=localStorage.getItem('vistaAmoa')==='professor'&&!ABRIR;
+    vb.hidden=false;vb.textContent=comoProf?'Vista da direção':'A minha ficha de professor';
+    vb.title=comoProf?'Voltar a gerir a calculadora como direção':'Trabalhar só como professor: a sua ficha, atividades e formações';
+    vb.onclick=()=>{localStorage.setItem('vistaAmoa',comoProf?'direcao':'professor');location.reload()};
+    if(comoProf){$('auth').hidden=true;document.body.style.overflow='';authMsg('');if(!arrancou){arrancou=true;modoProf(mf.data)}return}}
   $('auth').hidden=true;document.body.style.overflow='';authMsg('');
   if(!arrancou){arrancou=true;Promise.resolve(iniciarNuvem()).then(abrirPedido,abrirPedido)}}
 // entrada vinda da app de gestão pedagógica: a direção pode pedir uma ficha para abrir
