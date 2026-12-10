@@ -320,9 +320,8 @@ textarea{font:inherit;font-size:14px;width:100%;padding:8px 10px;border:1px soli
 <div>
 <h2 id="usoTitle">Utilização do banco</h2>
 <div class="card so-dir" id="pendBox" style="margin:12px 0">
-<div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center"><b style="font-size:15px">Atividades enviadas pelos professores</b><button type="button" class="ghost sm" id="pendReload">Atualizar</button></div>
-<div class="hint">Atividades registadas pelos professores na aplicação, com a sua conta, ou na página <a href="/registo" target="_blank" rel="noopener">Registo de atividades</a>. Ao validar, entram na ficha do professor.</div>
-<div class="acts"><code style="font-size:13px;overflow-wrap:anywhere" id="regUrl"></code><button type="button" class="ghost sm" id="copyApp">Copiar link para os professores</button></div>
+<div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center"><b style="font-size:15px">Atividades por validar</b><button type="button" class="ghost sm" id="pendReload">Atualizar</button></div>
+<div class="hint">Atividades registadas pelos professores na sua conta. Só contam no banco de horas depois de validadas: ao validar, entram na ficha do professor.</div>
 <div class="hint" id="pendEstado" role="status" style="font-weight:600;margin-top:6px"></div>
 <div id="pendList"></div>
 </div>
@@ -1168,7 +1167,7 @@ $('gfBtn').addEventListener('click',()=>{G.gfSheet=$('gfSheet').value.trim();per
 $('gfSheet').addEventListener('change',e=>{G.gfSheet=e.target.value.trim();persist()});
 $('gfList').addEventListener('click',e=>{const v=e.target.closest('[data-gfv]'),r=e.target.closest('[data-gfr]');if(v)gfValidar(v.dataset.gfv.split('\n'));if(r)gfRecusar([r.dataset.gfr])});
 
-$('copyApp').addEventListener('click',()=>copy(location.origin+'/registo','Link para os professores copiado.'));$('regUrl').textContent=location.origin+'/registo';
+
 
 // ---- link para os professores (db + user) ----
 const norm=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase();
