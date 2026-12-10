@@ -133,6 +133,7 @@ tr.tot td{font-weight:700;border-bottom:0}
 .xrow{display:grid;grid-template-columns:6em minmax(0,1fr) auto;gap:8px;align-items:end;padding:10px 0;border-bottom:1px solid var(--line)}
 .xrow .xd{grid-column:1/-1}
 body.prof .band{display:none}body.prof header.band,body.prof #usoBand{display:block}body.prof #bancoCol{display:none}body.prof #usoBand .two{grid-template-columns:minmax(0,1fr);max-width:760px;margin:0 auto}
+.pbad{all:unset;cursor:pointer;display:inline-block;font-size:13px;font-weight:700;padding:2px 10px;border-radius:999px;white-space:nowrap}.pbad:focus-visible{outline:2px solid var(--wine);outline-offset:2px}.pbad.pa{background:light-dark(#fdebd3,#4a3215);color:light-dark(#a04e00,#ffb366)}.pbad.pf{background:light-dark(#e1ecfb,#1d2c45);color:light-dark(#1f5fae,#8ab8ff)}.pbads{display:flex;gap:6px;flex-wrap:wrap}
 .tag{display:inline-block;font-size:12px;font-weight:600;padding:1px 8px;border-radius:999px;background:light-dark(#e6f2f2,#1c3434);color:var(--teal);margin-left:6px;vertical-align:1px}
 .leitorBox{border:2px solid var(--wine);border-radius:12px;padding:14px 16px;background:var(--panel);max-width:560px;display:grid;gap:4px}.leitorBox>b{font-size:16px;color:var(--wine)}.leitorBox .acts{margin-top:6px}a.btn{display:inline-flex;align-items:center;font-size:15px;font-weight:600;min-height:44px;padding:8px 16px;border-radius:9px;border:1px solid var(--wine);background:var(--wine);color:var(--bg);text-decoration:none;box-sizing:border-box}a.btn:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
 .ups{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
@@ -698,10 +699,11 @@ function render(){
   renderLink();
   renderDraft();
   // lista
+  const PC=pendCont();
   $('tLista').innerHTML=L.length?L.map((p,i)=>{const id=p.pid||'i'+i,ab=LABERTOS.has(id);
     const det=ab?(()=>{const k=calc(p),t=calcTS(p).total,it=[['Letivas',esc(nf(k.Lh))+'h'],['Blocos',esc(k.bt)+'×'+esc(p.dur)+'′'],['Estab./sem.',fmt(k.banco)],['Dias letivos',k.dL],['Banco estab.',fmt(k.bEst)],['Paragens',k.dP+' d · '+fmt(k.bPar)],['Férias',k.dF+'/'+k.ferDir],['Banco total','<b>'+fmt(k.total)+'</b>'],['Usado',fmt(k.usado)],['Saldo',fmt(k.saldo)],['Retribuição',(k.rm?eur(k.rmTot):'—')+(k.nDif>0&&k.rm?` <span class="hint">+${eur(k.ajuste)} acum.</span>`:'')],['Formação '+foY0(),(()=>{const f=calcFO(p).cur;if(!f)return'—';return`${nf(f.cob,1)}/${nf(f.dev,1)}h`+(f.falta?` <span class="hint" style="color:var(--coral)">faltam ${nf(f.falta,1)}h</span>`:'')})()],['Tempo de serviço',t?nd(t)+' dias':'—']];
       return`<dl class="lpDet" id="lpd${i}">${it.map(([a,v])=>`<div><dt>${a}</dt><dd>${v}</dd></div>`).join('')}</dl>`})():'';
-    return`<div class="lp${i===editIdx?' cur':''}${ab?' open':''}"><div class="lpTop"><button type="button" class="lpNome" data-lx="${esc(id)}" aria-expanded="${ab}" aria-controls="lpd${i}"><span class="lpSeta" aria-hidden="true">›</span>${esc(p.nome||'Sem nome')}${i===editIdx?' <span class="hint">· aberto</span>':''}${(()=>{const dv=nivelDif(p);return dv?` <span class="so-dir" style="color:light-dark(#c0392b,#ff6b5b);font-weight:700;font-size:14px">· nível ${esc(nivelTxt(p.nivel))}, pelas declarações ${esc(dv.nivel)}</span>`:''})()}</button><span class="lpBt"><button type="button" class="ghost sm" data-ll="${i}">Carregar</button> <button type="button" class="ghost sm" data-lr="${i}">Apagar</button></span></div>${det}</div>`}).join(''):'<div class="hint">Nenhum professor guardado ainda.</div>';
+    return`<div class="lp${i===editIdx?' cur':''}${ab?' open':''}"><div class="lpTop"><button type="button" class="lpNome" data-lx="${esc(id)}" aria-expanded="${ab}" aria-controls="lpd${i}"><span class="lpSeta" aria-hidden="true">›</span>${esc(p.nome||'Sem nome')}${i===editIdx?' <span class="hint">· aberto</span>':''}${(()=>{const dv=nivelDif(p);return dv?` <span class="so-dir" style="color:light-dark(#c0392b,#ff6b5b);font-weight:700;font-size:14px">· nível ${esc(nivelTxt(p.nivel))}, pelas declarações ${esc(dv.nivel)}</span>`:''})()}</button>${(()=>{const q=PC[i];if(!q)return'';return`<span class="pbads so-dir">${q.a?`<button type="button" class="pbad pa" data-pgo="pendBox" title="Ir para Atividades por validar">${q.a} ${q.a===1?'atividade':'atividades'} por validar</button>`:''}${q.f?`<button type="button" class="pbad pf" data-pgo="foPendBox" title="Ir para Formações enviadas pelos professores">${q.f} ${q.f===1?'formação':'formações'} por validar</button>`:''}</span>`})()}<span class="lpBt"><button type="button" class="ghost sm" data-ll="${i}">Carregar</button> <button type="button" class="ghost sm" data-lr="${i}">Apagar</button></span></div>${det}</div>`}).join(''):'<div class="hint">Nenhum professor guardado ainda.</div>';
   renderHorario();
   renderTS();
   renderFO();
@@ -861,7 +863,8 @@ $('csvAct').addEventListener('click',()=>{const lines=[['Professor','Atividade',
   copy(lines.join('\n'),'Registo copiado.')});
 $('save').addEventListener('click',()=>{read();if(!S.pid)S.pid=mkid();const cp=JSON.parse(JSON.stringify(S));if(editIdx>=0&&L[editIdx])L[editIdx]=cp;else{L.push(cp);editIdx=L.length-1}render();flash('Guardado.')});
 $('novo').addEventListener('click',()=>{const keep={nivel:'',bc:S.bc,dur:S.dur,pct:S.pct,ferBase:S.ferBase,fer4:S.fer4};S=Object.assign(blank(),keep);editIdx=-1;resetDraft();fill();render();$('nome').focus()});
-$('tLista').addEventListener('click',e=>{const l=e.target.closest('[data-ll]'),r=e.target.closest('[data-lr]'),x=e.target.closest('[data-lx]');
+$('tLista').addEventListener('click',e=>{const pg=e.target.closest('[data-pgo]');if(pg){const bx=$(pg.dataset.pgo);if(bx){bx.scrollIntoView({behavior:'smooth',block:'start'});bx.style.outline='2px solid var(--wine)';setTimeout(()=>bx.style.outline='',1800)}return}});
+$('tLista').addEventListener('click',e=>{if(e.target.closest('[data-pgo]'))return;const l=e.target.closest('[data-ll]'),r=e.target.closest('[data-lr]'),x=e.target.closest('[data-lx]');
   if(x){const id=x.dataset.lx;LABERTOS.has(id)?LABERTOS.delete(id):LABERTOS.add(id);render();return}
   if(l){TSABERTO=false;HORABERTO=false;editIdx=+l.dataset.ll;S=Object.assign(blank(),JSON.parse(JSON.stringify(L[editIdx])));resetDraft();fill();render();window.scrollTo({top:0,behavior:'smooth'})}
   if(r){const i=+r.dataset.lr;L.splice(i,1);if(editIdx===i)editIdx=-1;else if(editIdx>i)editIdx--;render()}});
@@ -1399,7 +1402,7 @@ $('foMpList').addEventListener('click',async e=>{const b=e.target.closest('[data
   const o=FOM.find(x=>x.id===b.dataset.fmd),r=await sb.from('formacoes_pendentes').delete().eq('id',b.dataset.fmd);
   if(!r.error&&o&&o.cert_path)sb.storage.from(CERT_BUCKET).remove([o.cert_path]).catch(()=>{});foMpTxt=r.error?'Não foi possível apagar.':'Formação apagada.';carregarMinhasFo()});
 async function carregarFoPend(){if(!sb||MP)return;const r=await sb.from('formacoes_pendentes').select('*').eq('estado','pendente').order('criado');
-  if(r.error){foPendTxt='Não foi possível ler as formações enviadas.';renderFoPend();return}FOP=r.data||[];renderFoPend()}
+  if(r.error){foPendTxt='Não foi possível ler as formações enviadas.';renderFoPend();return}FOP=r.data||[];renderFoPend();render()}
 function renderFoPend(){const box=$('foPendList');if(!box||MP)return;$('foPendMsg').textContent=foPendTxt;
   if(!FOP.length){box.innerHTML='<p class="empty">Não há formações enviadas por validar.</p>';return}
   box.innerHTML=FOP.map(o=>{const g=pidTarget(o.pid)||gfTarget(o.nome),n=g?g.t.nome:o.nome;return`<div style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--line);font-size:14px"><span><b>${esc(n||'Professor')}</b> · ${esc(o.titulo)} · <b>${esc(hh(num(o.horas)))}</b>${o.acreditada?'<span class="tag">acreditada</span>':''}<span class="hint" style="display:block">${esc([o.entidade,o.modalidade,'concluída a '+dPT(o.fim||o.ini)].filter(Boolean).join(' · '))}${g?'':' · <span style="color:var(--coral)">sem ficha na lista</span>'}</span></span><span style="white-space:nowrap">${o.cert_path?`<button type="button" class="ghost sm" data-fpc="${esc(o.id)}">Ver certificado</button> `:'<span class="hint">sem certificado</span> '}<button type="button" class="sm" data-fpok="${esc(o.id)}"${g?'':' disabled'}>Validar</button> <button type="button" class="ghost sm" data-fpno="${esc(o.id)}">Recusar</button></span></div>`}).join('')}
@@ -1412,7 +1415,7 @@ $('foPendList').addEventListener('click',async e=>{const c=e.target.closest('[da
     if(!t.form.some(f=>f.id===id)){t.form.push({id,titulo:o.titulo,entidade:o.entidade||'',ini:o.ini,fim:o.fim,horas:String(o.horas),mod:o.modalidade||'',acred:!!o.acreditada,prof:true,cert:o.cert_path?{id:o.cert_path,nome:o.cert_nome||'certificado.pdf',onde:'sb'}:null});
       if(g.idx>=0&&t===S)L[g.idx].form=JSON.parse(JSON.stringify(S.form))}
     FOP=FOP.filter(x=>x.id!==o.id);foPendTxt=`Formação validada: conta na ficha de ${t.nome||'o professor'}.`;render()}
-  if(no){no.disabled=true;try{await tratarFo(no.dataset.fpno,'recusada');FOP=FOP.filter(x=>x.id!==no.dataset.fpno);foPendTxt='Formação recusada.'}catch(err){foPendTxt='Não foi possível recusar. Tente outra vez.'}renderFoPend()}});
+  if(no){no.disabled=true;try{await tratarFo(no.dataset.fpno,'recusada');FOP=FOP.filter(x=>x.id!==no.dataset.fpno);foPendTxt='Formação recusada.'}catch(err){foPendTxt='Não foi possível recusar. Tente outra vez.'}renderFoPend();render()}});
 $('foPendReload').addEventListener('click',()=>{foPendTxt='';carregarFoPend()});
 $('foMpReload').addEventListener('click',async()=>{if(PREV)return;foMpTxt='';try{await recarregarProf()}catch(e){}carregarMinhasFo()});
 fdFill();
@@ -1516,10 +1519,13 @@ $('addAct').addEventListener('click',async e=>{if(!MP)return;e.stopImmediateProp
   const corr=MPCORR;MPCORR=null;if(corr)await sb.from('atividades_pendentes').delete().eq('id',corr).eq('estado','recusada');
   resetDraft();render();mpMsgTxt=corr?'Atividade corrigida e enviada de novo. Fica à espera de validação pela direção.':'Atividade enviada. Fica à espera de validação pela direção.';carregarMinhas()},true);
 
+// ---- contagem de pendentes por professor, para as etiquetas na lista ----
+function pendCont(){const c={};try{const add=(o,k)=>{const g=pidTarget(o.pid)||gfTarget(o.nome);if(!g||g.idx<0)return;const q=c[g.idx]=c[g.idx]||{a:0,f:0};q[k]++};
+  if(!MP){PEND.forEach(o=>add(o,'a'));FOP.forEach(o=>add(o,'f'))}}catch(e){}return c}
 // ---- atividades enviadas pelos professores (/registo) ----
 let PEND=[],pendMsg='',PRREC=null,PRTXT='';
 async function carregarPendentes(){if(!sb)return;const r=await sb.from('atividades_pendentes').select('*').eq('estado','pendente').order('criado');
-  if(r.error){$('pendEstado').textContent='Não foi possível ler as atividades enviadas.';return}PEND=r.data||[];renderPend()}
+  if(r.error){$('pendEstado').textContent='Não foi possível ler as atividades enviadas.';return}PEND=r.data||[];renderPend();render()}
 function renderPend(){const box=$('pendList');$('pendEstado').textContent=pendMsg;
   if(!PEND.length){box.innerHTML='<p class="empty">Não há atividades novas por validar.</p>';return}
   const g={};PEND.forEach(o=>{const t=pidTarget(o.pid),n=t?t.t.nome:o.nome;(g[n]=g[n]||[]).push(o)});
@@ -1544,7 +1550,7 @@ $('pendList').addEventListener('click',async e=>{const v=e.target.closest('[data
   if(e.target.closest('[data-prno]')){PRREC=null;PRTXT='';renderPend();return}
   const k=e.target.closest('[data-prok]');
   if(k){k.disabled=true;const id=k.dataset.prok,mot=(($('prTxt')||{}).value||'').trim().slice(0,1000);
-    try{await tratarPend([id],'recusada',mot);PEND=PEND.filter(o=>o.id!==id);PRREC=null;PRTXT='';pendMsg=mot?'Atividade recusada. O professor vai ver o motivo.':'Atividade recusada, sem motivo indicado.'}catch(err){PRTXT=mot;pendMsg='Não foi possível recusar. Tente outra vez.'}renderPend()}});
+    try{await tratarPend([id],'recusada',mot);PEND=PEND.filter(o=>o.id!==id);PRREC=null;PRTXT='';pendMsg=mot?'Atividade recusada. O professor vai ver o motivo.':'Atividade recusada, sem motivo indicado.'}catch(err){PRTXT=mot;pendMsg='Não foi possível recusar. Tente outra vez.'}renderPend();render()}});
 $('pendList').addEventListener('input',e=>{if(e.target.id==='prTxt')PRTXT=e.target.value});
 $('pendReload').addEventListener('click',()=>{pendMsg='';carregarPendentes()});
 
