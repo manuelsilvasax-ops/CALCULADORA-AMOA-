@@ -38,7 +38,7 @@ header.band{border-bottom:1px solid var(--line);padding-bottom:20px}
 .so-prof{display:none}body.mp .so-prof{display:block}body.mp .so-dir{display:none!important}
 body.mp section .wrap.grid{display:block;max-width:760px}
 body.mp #usoBand .two{grid-template-columns:minmax(0,1fr);max-width:760px;margin:0 auto}
-body.mp #frm,body.mp #calendario .calgrid{pointer-events:none}body.mp #frm .profsel{pointer-events:auto}body.mp #parVer,body.mp #tsVer,body.mp #horVer{pointer-events:auto}
+body.mp #frm,body.mp #calendario .calgrid{pointer-events:none}body.mp #frm .profsel{pointer-events:auto}body.mp #parVer,body.mp #tsVer,body.mp #tsResVer,body.mp #horVer{pointer-events:auto}
 body.mp #tsBand .row,body.mp #tsTab{pointer-events:none}body.mp #tsTab button{display:none!important}
 body.mp [data-dact],body.mp #horClr,body.mp #xAdd,body.mp #tAct button,body.mp #parList button,body.mp #ferList button,body.mp #ferOpen,body.mp #addPar{display:none!important}
 .profnome{margin:0 0 14px;padding:10px 16px;border-left:6px solid var(--wine);background:var(--panel);border-radius:0 10px 10px 0;display:inline-block;max-width:100%}
@@ -369,7 +369,7 @@ textarea{font:inherit;font-size:14px;width:100%;padding:8px 10px;border:1px soli
 <div class="acts" style="margin-top:12px"><button type="button" class="ghost sm" id="tsVer" aria-expanded="false" aria-controls="tsWrap">Ver declarações</button></div>
 <div class="scroll" id="tsWrap" hidden style="margin-top:12px"><table id="tsTab" class="tsT"></table></div>
 <div class="two" style="margin-top:22px">
-<div><h3>Resumo por ano letivo</h3><div class="scroll"><table id="tsRes"></table></div></div>
+<div><h3>Resumo por ano letivo</h3><div class="acts"><button type="button" class="ghost sm" id="tsResVer" aria-expanded="false" aria-controls="tsResWrap">Ver resumo por ano letivo</button></div><div class="scroll" id="tsResWrap" hidden style="margin-top:12px"><table id="tsRes"></table></div></div>
 <div><div style="font-size:14px;color:var(--mute)">Tempo de serviço contabilizado</div><div class="big" id="tsBig">0 dias</div><div class="hint" id="tsBigSub"></div>
 <details style="margin-top:14px"><summary>Regras de contagem do CCT</summary><div class="scroll"><table style="margin-top:8px"><thead><tr><th>Contratação</th><th>Regra geral</th><th>Sindicalizados</th><th>Fonte</th></tr></thead><tbody>
 <tr><td>Até 31/08/2017</td><td>100%</td><td>100%</td><td class="hint">CCT AEEP/FNE, BTE 29/2015</td></tr>
@@ -540,7 +540,7 @@ try{
 const A=()=>(G.anos[G.Y]=G.anos[G.Y]||seedAno(G.Y));
 let PROF=false,DBX=null,UID=null,REM={},PN={},USR=null,profRef=null,wchain=Promise.resolve(),profData={};
 const mkid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
-const LABERTOS=new Set();let TSABERTO=false,PARABERTO=false,HORABERTO=false;let MP=false;
+const LABERTOS=new Set();let TSABERTO=false,TSRESABERTO=false,PARABERTO=false,HORABERTO=false;let MP=false;
 const persist=()=>{if(PROF||MP)return;try{localStorage.setItem(KEY,JSON.stringify({S,L,editIdx,G}))}catch(e){}try{scheduleSync()}catch(e){}};
 const ferDir=s=>num(s.ferBase)+(s.fer4?4:0)+(s.fer2?2:0);
 function sugFerias(s,Y){const a=A(),out=[];let d=`${Y+1}-08-31`;const lim=`${Y}-09-01`;while(out.length<ferDir(s)&&d>=lim){if(!isWk(d)&&a.cal[d]?.t!=='H')out.push(d);d=addDia(d,-1)}return out.sort()}
@@ -1025,7 +1025,7 @@ function renderTS(){{const v=S.tsVisivel!==false;$('tsVis').checked=v;$('tsVisTx
   $('tsTab').innerHTML=decl.length?'<thead><tr><th>Ano letivo</th><th>Categoria</th><th>Escola</th><th>Início</th><th>Fim</th><th class="n">Dias</th><th class="n">Descontar</th><th class="n">Horas/sem.</th><th class="n">Dias contados</th><th></th></tr></thead><tbody>'+decl.map(({d,i})=>{const r=c.dec[d.id]||{cred:0,w:0},dated=d.ini&&d.fim;
     return`<tr><td><select data-ts="ano" data-i="${i}" aria-label="Ano letivo" style="min-width:7.5em">${opt(d.ano,TSANOS.map(y=>[y,y+'/'+(y+1)]))}</select></td><td><select data-ts="cat" data-i="${i}" aria-label="Categoria">${opt(d.cat,TSC.map(x=>[x[0],x[1]]))}</select></td><td><input data-ts="escola" data-i="${i}" value="${esc(d.escola)}" aria-label="Escola" style="min-width:9em">${d.docente?`<div class="hint"${S.nome&&!nomeOk(S.nome,d.docente)?' style="color:var(--coral)"':''}>${esc(d.docente)}${S.nome&&!nomeOk(S.nome,d.docente)?' · outro docente?':''}</div>`:''}${d.fich?`<div class="hint">${esc(d.fich)}${d.lido?(d.fonte==='Claude'?' · lido pelo Claude, confirme':' · lido do PDF, confirme'):' · preencha à mão'}</div>`:''}</td><td><input type="date" data-ts="ini" data-i="${i}" value="${esc(d.ini)}" aria-label="Início"></td><td><input type="date" data-ts="fim" data-i="${i}" value="${esc(d.fim)}" aria-label="Fim"></td><td class="n">${dated?`<span class="hint">${Math.abs(dIdx(+d.ano,d.fim)-dIdx(+d.ano,d.ini))+1}</span>`:`<input type="number" min="0" max="366" data-ts="dias" data-i="${i}" value="${esc(d.dias)}" placeholder="ano" style="width:5.5em" aria-label="Dias (vazio = ano inteiro)">`}</td><td class="n"><input type="number" min="0" max="366" data-ts="desc" data-i="${i}" value="${esc(d.desc||0)}" style="width:4.5em" aria-label="Dias a descontar (faltas injustificadas e licença sem vencimento)" title="Faltas injustificadas + dias de licença sem vencimento"></td><td class="n"><input type="number" min="0" max="40" step="0.5" data-ts="horas" data-i="${i}" value="${esc(d.horas)}" style="width:5em" aria-label="Horas semanais"></td><td class="n"><b>${nd(r.w)}</b>${TSCOEF[d.cat]<1?`<div class="hint">${nd(r.cred)} × ${TSCOEF[d.cat]*100}%</div>`:''}</td><td><button type="button" class="ghost sm" data-tsr="${i}">Remover</button></td></tr>`}).join('')+'</tbody>':'<tbody><tr><td class="empty">Ainda não há declarações. Carregue os PDFs nas caixas acima ou adicione à mão.</td></tr></tbody>';
   const ys=Object.keys(c.anos).sort();
-  $('tsRes').innerHTML=ys.length?'<thead><tr><th rowspan="2" style="vertical-align:bottom">Ano letivo</th><th rowspan="2" class="n" style="vertical-align:bottom">AMOA</th><th colspan="3" style="text-align:center;border-bottom:2px solid var(--line);padding-bottom:4px">Outras Escolas</th><th rowspan="2" class="n" style="vertical-align:bottom">Total</th></tr><tr><th class="n">100%</th><th class="n">50%</th><th class="n">70%</th></tr></thead><tbody>'+ys.map(Y=>{const r=c.anos[Y];return`<tr><td>${Y}/${+Y+1}${r.capped?`<div class="hint" style="color:var(--coral)">limite de 22h em ${r.capped} dias</div>`:''}</td>${['amoa','o100','o50','o70'].map(k=>`<td class="n">${r.cat[k]?nd(r.cat[k]):'—'}</td>`).join('')}<td class="n"><b>${nd(r.total)}</b></td></tr>`}).join('')+`<tr class="tot"><td>Total</td>${['amoa','o100','o50','o70'].map(k=>`<td class="n">${nd(c.porCat[k])}</td>`).join('')}<td class="n">${nd(c.total)}</td></tr></tbody>`:'<tbody><tr><td class="empty">Sem anos contabilizados.</td></tr></tbody>';
+  $('tsRes').innerHTML=ys.length?'<thead><tr><th rowspan="2" style="vertical-align:bottom">Ano letivo</th><th rowspan="2" class="n" style="vertical-align:bottom">AMOA</th><th colspan="3" style="text-align:center;border-bottom:2px solid var(--line);padding-bottom:4px">Outras Escolas</th><th rowspan="2" class="n" style="vertical-align:bottom">Total</th></tr><tr><th class="n">100%</th><th class="n">50%</th><th class="n">70%</th></tr></thead><tbody>'+ys.map(Y=>{const r=c.anos[Y];return`<tr><td>${Y}/${+Y+1}${r.capped?`<div class="hint" style="color:var(--coral)">limite de 22h em ${r.capped} dias</div>`:''}</td>${['amoa','o100','o50','o70'].map(k=>`<td class="n">${r.cat[k]?nd(r.cat[k]):'—'}</td>`).join('')}<td class="n"><b>${nd(r.total)}</b></td></tr>`}).join('')+`<tr class="tot"><td>Total</td>${['amoa','o100','o50','o70'].map(k=>`<td class="n">${nd(c.porCat[k])}</td>`).join('')}<td class="n">${nd(c.total)}</td></tr></tbody>`:'<tbody><tr><td class="empty">Sem anos contabilizados.</td></tr></tbody>';$('tsResVer').hidden=!ys.length;$('tsResVer').textContent=`${TSRESABERTO?'Esconder':'Ver'} resumo por ano letivo (${ys.length})`;$('tsResVer').setAttribute('aria-expanded',TSRESABERTO);$('tsResWrap').hidden=!TSRESABERTO||!ys.length;
   $('tsBig').textContent=nd(c.total)+' dias';$('tsBigSub').textContent=c.total?`≈ ${amd(c.total)} (1 ano = 365 dias, 1 mês = 30 dias)`:'';
 }
 function tsNew(cat,extra){return Object.assign({id:mkid(),cat,escola:cat==='amoa'?'Academia de Música de Oliveira de Azeméis':'',docente:'',ano:2025,ini:'',fim:'',dias:'',horas:22,desc:0,fich:''},extra||{})}
@@ -1104,6 +1104,7 @@ $('tsImpOk').addEventListener('click',()=>tsImportar($('tsImpTxt').value.trim(),
 $('tsImpFile').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(f)tsImportar(await f.text(),f.name)});
 $('tsAdd').addEventListener('click',()=>{tsOf(S).decl.push(tsNew('o50'));TSABERTO=true;render()});
 $('tsVer').addEventListener('click',()=>{TSABERTO=!TSABERTO;render()});
+$('tsResVer').addEventListener('click',()=>{TSRESABERTO=!TSRESABERTO;render()});
 
 // mesma atividade = mesmo dia, mesma entrada e mesma saída
 const sk=x=>[x.data,x.ent,x.sai].join('|');
@@ -1407,7 +1408,7 @@ fdFill();
 
 G.tab=G.tab||'2025';setTab(G.tab);$('tabSal').value=G.tab;nivelOpts();
 $('expAll').addEventListener('click',()=>{read();copy(JSON.stringify({tipo:'amoa-backup',v:1,S,L,editIdx,G}),'Cópia de segurança copiada: guarde-a num ficheiro de texto.')});
-function travar(){document.querySelectorAll('#frm input,#frm select,#frm textarea,#frm button,#calendario input,#calendario select,#calendario button,#tsBand input,#tsBand select,#tsBand button').forEach(x=>{if(!['tsVer','parVer','horVer'].includes(x.id))x.disabled=true})}
+function travar(){document.querySelectorAll('#frm input,#frm select,#frm textarea,#frm button,#calendario input,#calendario select,#calendario button,#tsBand input,#tsBand select,#tsBand button').forEach(x=>{if(!['tsVer','tsResVer','parVer','horVer'].includes(x.id))x.disabled=true})}
 render=(r=>function(){r();if(MP)travar();try{verBtn()}catch(e){}})(render);
 fill();render();
 // ---- base de dados da AMOA (Supabase) ----
