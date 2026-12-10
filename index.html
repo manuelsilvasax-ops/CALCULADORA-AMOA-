@@ -166,15 +166,14 @@ textarea{font:inherit;font-size:14px;width:100%;padding:8px 10px;border:1px soli
 .tsVisTrack{flex:none;width:40px;height:22px;border-radius:999px;background:var(--line);position:relative;transition:background .15s}.tsVisTrack::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.25);transition:transform .15s}
 .tsVis input:checked+.tsVisTrack{background:var(--teal)}.tsVis input:checked+.tsVisTrack::after{transform:translateX(18px)}.tsVis input:focus-visible+.tsVisTrack{outline:3px solid var(--teal);outline-offset:2px}
 #tsRes th,#tsRes td{vertical-align:middle}
-#tsRes .ca{background:color-mix(in srgb,var(--wine) 9%,transparent);color:var(--wine);font-weight:600;font-size:15.5px;border-left:3px solid var(--wine);border-right:3px solid var(--wine);padding-left:14px;padding-right:14px}
 #tsRes .ca,#tsRes th.ca{text-align:center}
-#tsRes th.ca{color:var(--wine);font-size:14px;letter-spacing:.02em}
-#tsRes .co{background:color-mix(in srgb,var(--teal) 7%,transparent);color:var(--teal);font-size:13px}
+#tsRes .ca{font-weight:600;font-size:15.5px;border-left:1px solid var(--line);border-right:1px solid var(--line);padding-left:14px;padding-right:14px}
+#tsRes th.ca{font-size:14px;letter-spacing:.02em}
+#tsRes .co{font-size:13px}
 #tsRes th.co{font-size:12px}
-#tsRes th.cog{text-align:center;color:var(--teal);font-size:13px;letter-spacing:.02em;background:color-mix(in srgb,var(--teal) 12%,transparent);border-bottom:2px solid var(--teal);padding:6px}
-#tsRes .co.cl{border-right:1px solid color-mix(in srgb,var(--teal) 35%,transparent)}
+#tsRes th.cog{text-align:center;font-size:13px;letter-spacing:.02em;border-bottom:1px solid var(--line);padding:6px}
+#tsRes .co.cl{border-right:1px solid var(--line)}
 #tsRes .ct{padding-left:16px}
-#tsRes tr.tot td{border-top:2px solid var(--ink)}
 </style>
 <script src="/vendor/supabase.min.js"></script>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
