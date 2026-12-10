@@ -131,8 +131,10 @@ $('sess').addEventListener('click',e=>{const b=e.target.closest('[data-sr]');if(
 $('addSess').addEventListener('click',()=>{const l=D.sess[D.sess.length-1]||newSess(),ps=hm(l.sai);D.sess.push({data:l.data,ent:isNaN(ps)||ps<780?'14:00':ps<1140?'20:00':l.sai,sai:''});drawDraft()});
 $('nextDay').addEventListener('click',()=>{const l=D.sess[D.sess.length-1]||newSess(),ds=D.sess.map(s=>s.data).filter(Boolean).sort();D.sess.push({data:addDia(ds[ds.length-1]||hoje(),1),ent:l.ent,sai:l.sai});drawDraft()});
 $('save').addEventListener('click',()=>{const v=D.sess.filter(s=>s.data||s.ent||s.sai);
+  D.desc=$('desc').value;if(!D.desc.trim()){$('desc').setAttribute('aria-invalid','true');$('desc').style.borderColor='var(--coral)';$('sessTot').textContent='Escreva o nome da atividade (por exemplo, Concerto de Natal).';$('desc').focus();return}
+  $('desc').removeAttribute('aria-invalid');$('desc').style.borderColor='';
   if(!v.length||v.length>31||v.some(s=>!s.data||!s.ent||!s.sai||!dur(s.ent,s.sai))){drawDraft(false,true);$('sessTot').textContent=v.length>31?'No máximo 31 períodos por atividade.':'Preencha o dia, a entrada e a saída de cada período.';return}
-  const a={id:(D.edit>=0&&st.pend[D.edit]?.id)||mkid(),desc:D.desc.trim().slice(0,200)||'Atividade',sess:v.map(s=>({data:s.data,ent:hh(s.ent),sai:hh(s.sai)}))};
+  const a={id:(D.edit>=0&&st.pend[D.edit]?.id)||mkid(),desc:D.desc.trim().slice(0,200),sess:v.map(s=>({data:s.data,ent:hh(s.ent),sai:hh(s.sai)}))};
   if(D.edit>=0)st.pend[D.edit]=a;else st.pend.push(a);D={desc:'',sess:[newSess()],edit:-1};msg('');draw()});
 $('cancel').addEventListener('click',()=>{D={desc:'',sess:[newSess()],edit:-1};drawDraft()});
 $('list').addEventListener('click',e=>{const r=e.target.closest('[data-r]'),ed=e.target.closest('[data-e]');

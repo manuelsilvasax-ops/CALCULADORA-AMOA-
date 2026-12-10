@@ -1490,13 +1490,15 @@ $('mpList').addEventListener('click',async e=>{const b=e.target.closest('[data-m
   const r=await sb.from('atividades_pendentes').delete().eq('id',b.dataset.mpd);mpMsgTxt=r.error?'Não foi possível apagar. Tente outra vez.':'Atividade apagada.';carregarMinhas()});
 $('mpReload').addEventListener('click',async()=>{if(PREV)return;mpMsgTxt='';await recarregarProf();carregarMinhas()});
 $('addAct').addEventListener('click',async e=>{if(!MP)return;e.stopImmediatePropagation();if(PREV){alert('Pré-visualização: o professor envia daqui as atividades para validação. Nada foi enviado.');return}
+  D.desc=$('aDesc').value;if(!D.desc.trim()){$('aDesc').setAttribute('aria-invalid','true');$('aDesc').style.borderColor='var(--coral)';$('sessTot').textContent='Escreva o nome da atividade antes de enviar (por exemplo, Concerto de Natal).';$('aDesc').focus();return}
+  $('aDesc').removeAttribute('aria-invalid');$('aDesc').style.borderColor='';
   const v=D.sess.filter(x=>x.data||x.ent||x.sai);
   if(!v.length||v.some(x=>!x.data||!x.ent||!x.sai||dur(x.ent,x.sai)<=0)){renderDraft(false,true);$('sessTot').textContent='Preencha a data, a entrada e a saída de cada período.';return}
   if(v.length>31){$('sessTot').textContent='No máximo 31 períodos por atividade. Divida-a em duas.';return}
   const kz=sessKeys((S.acts||[]).concat(MPP.filter(o=>o.estado==='pendente').map(o=>({sess:o.sessoes})))),dd=new Set(),dup=v.filter(x=>{const k=sk(x);if(kz.has(k)||dd.has(k))return true;dd.add(k);return false});
   if(dup.length){$('sessTot').textContent='Já tem uma atividade no mesmo dia e à mesma hora: '+dup.map(x=>`${dataPT(x.data)} ${x.ent}–${x.sai}`).join('; ')+'.';return}
   const b=$('addAct');b.disabled=true;$('sessTot').textContent='A enviar…';
-  const r=await sb.from('atividades_pendentes').insert({nome:S.nome||'Professor',atividade:(D.desc.trim()||'Atividade').slice(0,200),sessoes:v.map(x=>({data:x.data,ent:x.ent,sai:x.sai}))});
+  const r=await sb.from('atividades_pendentes').insert({nome:S.nome||'Professor',atividade:D.desc.trim().slice(0,200),sessoes:v.map(x=>({data:x.data,ent:x.ent,sai:x.sai}))});
   b.disabled=false;
   if(r.error){$('sessTot').textContent='Não foi possível enviar. Verifique a internet e tente outra vez.';return}
   const corr=MPCORR;MPCORR=null;if(corr)await sb.from('atividades_pendentes').delete().eq('id',corr).eq('estado','recusada');
