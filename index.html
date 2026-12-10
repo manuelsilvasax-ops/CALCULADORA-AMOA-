@@ -174,6 +174,7 @@ textarea{font:inherit;font-size:14px;width:100%;padding:8px 10px;border:1px soli
 #tsRes th.cog{text-align:center;font-size:13px;letter-spacing:.02em;border-bottom:1px solid var(--line);padding:6px}
 #tsRes .co.cl{border-right:1px solid var(--line)}
 #tsRes .ct{padding-left:16px}
+#tsRes tr.tot td{border-top:2px solid var(--ink)}
 </style>
 <script src="/vendor/supabase.min.js"></script>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
