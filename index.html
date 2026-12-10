@@ -336,7 +336,7 @@ textarea{font:inherit;font-size:14px;width:100%;padding:8px 10px;border:1px soli
 </div>
 <div class="card so-prof" id="mpBox" style="margin:12px 0">
 <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center"><b style="font-size:15px">Atividades à espera de validação</b><button type="button" class="ghost sm" id="mpReload">Atualizar</button></div>
-<div class="hint">As atividades que registar ficam aqui até a direção as validar. Depois de validadas passam para a tabela em baixo e contam no seu banco de horas. Pode apagar uma atividade enquanto está à espera.</div>
+<div class="hint">As atividades que registar ficam aqui até a direção as validar. Depois de validadas passam para a tabela em baixo e contam no seu banco de horas. Pode apagar uma atividade enquanto está à espera. Se a direção recusar uma atividade, vê aqui o motivo e pode corrigi-la e voltar a enviá-la.</div>
 <div class="hint" id="mpMsg" role="status" style="font-weight:600;margin-top:6px"></div>
 <div id="mpList"></div>
 </div>
@@ -1469,7 +1469,7 @@ $('verProf').addEventListener('click',async()=>{if(MP)return;
 $('prevSair').addEventListener('click',()=>location.reload());
 
 // ---- modo professor: vê a sua ficha (sem tempo de serviço nem vencimento) e regista atividades ----
-let MPP=[],mpMsgTxt='';
+let MPP=[],mpMsgTxt='',MPCORR=null;
 function modoProf(d){MP=true;document.body.classList.add('mp');
   L=[];editIdx=-1;G=Object.assign({Y:curY(),anos:{}},d.G||{});S=Object.assign(blank(),d.p||{},{nivelAuto:false});
   $('h1').textContent='Gestão pessoal administrativa AMOA';
@@ -1477,12 +1477,15 @@ function modoProf(d){MP=true;document.body.classList.add('mp');
   $('usoTitle').textContent='As minhas atividades';$('aDescLbl').textContent='Registar nova atividade';$('addAct').textContent='Enviar para validação';
   cloudMsg('');resetDraft();fill();render();verBtn();if(PREV){MPP=[];mpMsgTxt='Na pré-visualização não aparecem as atividades à espera de validação.';renderMinhas();FOM=[];foMpTxt='Na pré-visualização não aparecem as formações à espera de validação.';renderFoMinhas();return}carregarMinhas();carregarMinhasFo()}
 async function recarregarProf(){if(PREV)return;const m=await sb.rpc('meu_professor');if(!m.error&&m.data){const keep=D;G=Object.assign({Y:curY(),anos:{}},m.data.G||{});S=Object.assign(blank(),m.data.p||{},{nivelAuto:false});fill();D=keep;render()}}
-async function carregarMinhas(){const r=await sb.from('atividades_pendentes').select('id,atividade,sessoes,estado,criado,tratado').neq('estado','validada').order('criado',{ascending:false}).limit(60);
+async function carregarMinhas(){const r=await sb.from('atividades_pendentes').select('id,atividade,sessoes,estado,criado,tratado,motivo').neq('estado','validada').order('criado',{ascending:false}).limit(60);
   if(r.error){mpMsgTxt='Não foi possível ler as suas atividades. Carregue em Atualizar.';renderMinhas();return}MPP=r.data||[];renderMinhas()}
 function renderMinhas(){$('mpMsg').textContent=mpMsgTxt;const box=$('mpList');
   if(!MPP.length){box.innerHTML='<p class="empty">Não tem atividades à espera de validação.</p>';return}
   box.innerHTML=MPP.map(o=>{const ss=Array.isArray(o.sessoes)?o.sessoes:[],m=ss.reduce((t,x)=>t+dur(x.ent,x.sai),0),rec=o.estado==='recusada';
-    return`<div style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--line);font-size:14px"><span>${esc(o.atividade)} · <b>${fmt(m)}</b> · <span style="color:${rec?'var(--coral)':'var(--mute)'};font-weight:600">${rec?'recusada pela direção':'à espera de validação'}</span><span class="hint" style="display:block">${ss.map(x=>`${esc(dataPT(x.data))} ${esc(x.ent)}–${esc(x.sai)}`).join('; ')}</span></span>${rec?'':`<button type="button" class="ghost sm" data-mpd="${esc(o.id)}">Apagar</button>`}</div>`}).join('')}
+    return`<div style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--line);font-size:14px"><span>${esc(o.atividade)} · <b>${fmt(m)}</b> · <span style="color:${rec?'var(--coral)':'var(--mute)'};font-weight:600">${rec?'recusada pela direção':'à espera de validação'}</span><span class="hint" style="display:block">${ss.map(x=>`${esc(dataPT(x.data))} ${esc(x.ent)}–${esc(x.sai)}`).join('; ')}</span>${rec?`<span style="display:block;margin-top:4px;padding:6px 9px;border-left:3px solid var(--coral);background:var(--panel);border-radius:6px;white-space:pre-wrap;overflow-wrap:anywhere">${o.motivo?`<b>Motivo da recusa:</b> ${esc(o.motivo)}`:'<span class="hint">A direção não indicou o motivo.</span>'}</span>`:''}</span><span style="white-space:nowrap">${rec?`<button type="button" class="sm" data-mpc="${esc(o.id)}">Corrigir e reenviar</button> `:''}<button type="button" class="ghost sm" data-mpd="${esc(o.id)}">Apagar</button></span></div>`}).join('')}
+$('mpList').addEventListener('click',e=>{const c=e.target.closest('[data-mpc]');if(!c)return;const o=MPP.find(x=>x.id===c.dataset.mpc);if(!o)return;
+  MPCORR=o.id;D={desc:o.atividade||'',sess:(Array.isArray(o.sessoes)&&o.sessoes.length?o.sessoes:[newSess()]).map(x=>({data:x.data||'',ent:x.ent||'',sai:x.sai||''})),edit:-1};render();
+  mpMsgTxt='A atividade recusada foi copiada para o formulário em baixo. Corrija o que for preciso e carregue em Enviar para validação.';renderMinhas();$('aDesc').scrollIntoView({behavior:'smooth',block:'center'})});
 $('mpList').addEventListener('click',async e=>{const b=e.target.closest('[data-mpd]');if(!b||!confirm('Apagar esta atividade? A direção deixa de a ver.'))return;b.disabled=true;
   const r=await sb.from('atividades_pendentes').delete().eq('id',b.dataset.mpd);mpMsgTxt=r.error?'Não foi possível apagar. Tente outra vez.':'Atividade apagada.';carregarMinhas()});
 $('mpReload').addEventListener('click',async()=>{if(PREV)return;mpMsgTxt='';await recarregarProf();carregarMinhas()});
@@ -1496,10 +1499,11 @@ $('addAct').addEventListener('click',async e=>{if(!MP)return;e.stopImmediateProp
   const r=await sb.from('atividades_pendentes').insert({nome:S.nome||'Professor',atividade:(D.desc.trim()||'Atividade').slice(0,200),sessoes:v.map(x=>({data:x.data,ent:x.ent,sai:x.sai}))});
   b.disabled=false;
   if(r.error){$('sessTot').textContent='Não foi possível enviar. Verifique a internet e tente outra vez.';return}
-  resetDraft();render();mpMsgTxt='Atividade enviada. Fica à espera de validação pela direção.';carregarMinhas()},true);
+  const corr=MPCORR;MPCORR=null;if(corr)await sb.from('atividades_pendentes').delete().eq('id',corr).eq('estado','recusada');
+  resetDraft();render();mpMsgTxt=corr?'Atividade corrigida e enviada de novo. Fica à espera de validação pela direção.':'Atividade enviada. Fica à espera de validação pela direção.';carregarMinhas()},true);
 
 // ---- atividades enviadas pelos professores (/registo) ----
-let PEND=[],pendMsg='';
+let PEND=[],pendMsg='',PRREC=null,PRTXT='';
 async function carregarPendentes(){if(!sb)return;const r=await sb.from('atividades_pendentes').select('*').eq('estado','pendente').order('criado');
   if(r.error){$('pendEstado').textContent='Não foi possível ler as atividades enviadas.';return}PEND=r.data||[];renderPend()}
 function renderPend(){const box=$('pendList');$('pendEstado').textContent=pendMsg;
@@ -1507,9 +1511,9 @@ function renderPend(){const box=$('pendList');$('pendEstado').textContent=pendMs
   const g={};PEND.forEach(o=>{const t=pidTarget(o.pid),n=t?t.t.nome:o.nome;(g[n]=g[n]||[]).push(o)});
   box.innerHTML=Object.keys(g).sort((a,b)=>a.localeCompare(b,'pt')).map(n=>{const tem=!!gfTarget(n),rows=g[n];
     return`<div style="border-top:1px solid var(--line);padding:10px 0"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center"><b>${esc(n)}</b>${tem?'':'<span class="hint" style="color:var(--coral)">sem ficha na lista com este nome</span>'}<button type="button" class="sm" data-pv="${esc(rows.map(o=>o.id).join(' '))}"${tem?'':' disabled'}>Validar todas (${rows.length})</button></div>
-      ${rows.map(o=>{const ss=Array.isArray(o.sessoes)?o.sessoes:[],m=ss.reduce((t,x)=>t+dur(x.ent,x.sai),0);return`<div style="display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:center;padding:6px 0;font-size:14px"><span>${esc(o.atividade)} · <b>${fmt(m)}</b><span class="hint" style="display:block">${ss.map(x=>`${esc(dataPT(x.data))} ${esc(x.ent)}–${esc(x.sai)}`).join('; ')}</span></span><button type="button" class="ghost sm" data-pv="${esc(o.id)}"${tem?'':' disabled'}>Validar</button><button type="button" class="ghost sm" data-pr="${esc(o.id)}">Recusar</button></div>`}).join('')}</div>`}).join('')}
+      ${rows.map(o=>{const ss=Array.isArray(o.sessoes)?o.sessoes:[],m=ss.reduce((t,x)=>t+dur(x.ent,x.sai),0);return`<div style="display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:center;padding:6px 0;font-size:14px"><span>${esc(o.atividade)} · <b>${fmt(m)}</b><span class="hint" style="display:block">${ss.map(x=>`${esc(dataPT(x.data))} ${esc(x.ent)}–${esc(x.sai)}`).join('; ')}</span></span><button type="button" class="ghost sm" data-pv="${esc(o.id)}"${tem?'':' disabled'}>Validar</button><button type="button" class="ghost sm" data-pr="${esc(o.id)}"${PRREC===o.id?' hidden':''}>Recusar</button></div>${PRREC===o.id?`<div class="prbox" style="margin:0 0 8px;padding:10px;border:1px solid var(--coral);border-radius:9px;background:var(--panel)"><label for="prTxt" style="font-size:13px;font-weight:600">Motivo da recusa (opcional)</label><textarea id="prTxt" rows="3" maxlength="1000" placeholder="Ex.: a hora de saída não corresponde ao fim do concerto; confirme e volte a enviar.">${esc(PRTXT)}</textarea><div class="hint">O professor vê esta mensagem na sua página e pode corrigir a atividade e voltar a enviá-la.</div><div class="acts" style="margin-top:6px"><button type="button" class="sm" data-prok="${esc(o.id)}" style="background:var(--coral);border-color:var(--coral)">Confirmar recusa</button><button type="button" class="ghost sm" data-prno="1">Cancelar</button></div></div>`:''}`}).join('')}</div>`}).join('')}
 function pidTarget(pid){if(!pid)return null;const i=L.findIndex(t=>t.pid===pid);return i<0?null:(i===editIdx?{t:S,idx:i}:{t:L[i],idx:i})}
-async function tratarPend(ids,estado){const r=await sb.from('atividades_pendentes').update({estado,tratado:new Date().toISOString(),tratado_por:(ME&&ME.email)||''}).in('id',ids);if(r.error)throw r.error}
+async function tratarPend(ids,estado,motivo){const u={estado,tratado:new Date().toISOString(),tratado_por:(ME&&ME.email)||''};if(estado==='recusada')u.motivo=motivo||null;const r=await sb.from('atividades_pendentes').update(u).in('id',ids);if(r.error)throw r.error}
 async function validarPend(ids){const ok=[],dup=[],sem=[],feitos=[];
   PEND.filter(o=>ids.includes(o.id)).forEach(o=>{const g=pidTarget(o.pid)||gfTarget(o.nome);if(!g){sem.push(o.nome);return}
     const t=g.t;t.acts=t.acts||[];const id='sb'+o.id;if(t.acts.some(x=>x.id===id)){dup.push(o);feitos.push(o.id);return}
@@ -1522,7 +1526,12 @@ async function validarPend(ids){const ok=[],dup=[],sem=[],feitos=[];
   render();renderPend()}
 $('pendList').addEventListener('click',async e=>{const v=e.target.closest('[data-pv]'),r=e.target.closest('[data-pr]');
   if(v){v.disabled=true;await validarPend(v.dataset.pv.split(' '))}
-  if(r){r.disabled=true;try{await tratarPend([r.dataset.pr],'recusada');PEND=PEND.filter(o=>o.id!==r.dataset.pr);pendMsg='Atividade recusada.'}catch(err){pendMsg='Não foi possível recusar. Tente outra vez.'}renderPend()}});
+  if(r){PRREC=r.dataset.pr;PRTXT='';pendMsg='';renderPend();const t=$('prTxt');if(t)t.focus();return}
+  if(e.target.closest('[data-prno]')){PRREC=null;PRTXT='';renderPend();return}
+  const k=e.target.closest('[data-prok]');
+  if(k){k.disabled=true;const id=k.dataset.prok,mot=(($('prTxt')||{}).value||'').trim().slice(0,1000);
+    try{await tratarPend([id],'recusada',mot);PEND=PEND.filter(o=>o.id!==id);PRREC=null;PRTXT='';pendMsg=mot?'Atividade recusada. O professor vai ver o motivo.':'Atividade recusada, sem motivo indicado.'}catch(err){PRTXT=mot;pendMsg='Não foi possível recusar. Tente outra vez.'}renderPend()}});
+$('pendList').addEventListener('input',e=>{if(e.target.id==='prTxt')PRTXT=e.target.value});
 $('pendReload').addEventListener('click',()=>{pendMsg='';carregarPendentes()});
 
 // ---- importar dados (do claude.ai ou de uma cópia de segurança) ----
