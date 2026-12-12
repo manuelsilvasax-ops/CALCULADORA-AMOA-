@@ -359,6 +359,17 @@ textarea{font:inherit;font-size:14px;width:100%;padding:8px 10px;border:1px soli
 <div class="acts"><button type="button" id="addAct">Registar atividade</button><button type="button" class="ghost" id="cancelAct" hidden>Cancelar edição</button></div>
 </div>
 <div class="scroll" style="margin-top:14px"><table class="stack" id="tAct"></table></div>
+<div class="card so-dir" id="mailBox" hidden style="margin:14px 0">
+<div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center"><b style="font-size:15px" id="mailTit">Avisar professores por e-mail</b><button type="button" class="ghost sm" id="mailFechar">Fechar</button></div>
+<div class="hint">Escolha os professores que participaram. Abre-se o seu programa de e-mail com eles em cópia oculta (BCC) e o texto já escrito: confirme e carregue em Enviar.</div>
+<div class="f" style="margin:10px 0 6px"><label for="mailQ">Procurar professor</label><input id="mailQ" placeholder="Nome ou e-mail" autocomplete="off"></div>
+<div class="acts" style="margin:0 0 6px"><button type="button" class="ghost sm" id="mailTodos">Selecionar todos</button><button type="button" class="ghost sm" id="mailNenhum">Limpar seleção</button><span class="hint" id="mailN" role="status" style="font-weight:600"></span></div>
+<div id="mailLista" style="max-height:280px;overflow:auto;border:1px solid var(--line);border-radius:9px;padding:4px 10px"></div>
+<div class="f" style="margin:12px 0 6px"><label for="mailAss">Assunto</label><input id="mailAss"></div>
+<div class="f" style="margin:0 0 6px"><label for="mailTxt">Texto do e-mail</label><textarea id="mailTxt" rows="11"></textarea></div>
+<div class="acts"><button type="button" id="mailAbrir">Abrir no programa de e-mail</button><button type="button" class="ghost" id="mailGmail">Abrir no Gmail</button><button type="button" class="ghost" id="mailCopiar">Copiar e-mails</button></div>
+<div class="hint" id="mailMsg" role="status" style="margin-top:6px"></div>
+</div>
 <div class="acts so-dir"><button type="button" class="ghost sm" id="csvAct">Copiar registo de atividades (CSV)</button></div>
 </div>
 </div></section>
@@ -695,7 +706,7 @@ function render(){
   const acts=[...(S.acts||[]).map((x,i)=>({...x,i})),...remItems.map(x=>({...x,i:-1,rem:true}))].sort((p,q)=>firstDate(p).localeCompare(firstDate(q)));
   $('tAct').innerHTML=acts.length?'<thead><tr><th>Atividade</th><th class="n">Dias</th><th class="n">Horas</th><th></th></tr></thead><tbody>'+acts.map(x=>{const g=byDay(x);
     const det=x.sess?Object.keys(g).sort().map(d=>`<div><b>${esc(dataPT(d))}</b> · ${g[d].map(s=>`${esc(s.ent)}–${esc(s.sai)} (${periodo(s.ent)})`).join(', ')}</div>`).join(''):(x.data?`<div>${esc(dataPT(x.data))}</div>`:'');
-    return`<tr${!x.rem&&x.i===D.edit?' style="background:var(--panel)"':''}><td>${esc(x.desc)}${x.rem?'<span class="tag">registada pelo professor</span>':''}${x.prof?'<span class="tag">enviada pelo professor</span>':''}<div class="days">${det}</div></td><td class="n">${x.sess?Object.keys(g).length:1}</td><td class="n">${fmt(actMin(x))}</td><td style="white-space:nowrap">${x.rem?`<button type="button" class="ghost sm" data-rr="${esc(x.id||'')}">Remover</button>`:`<button type="button" class="ghost sm" data-ae="${x.i}">Editar</button> <button type="button" class="ghost sm" data-ar="${x.i}">Remover</button>`}</td></tr>`}).join('')+(PROF?`<tr class="tot"><td>Total registado</td><td></td><td class="n">${fmt(c.usado)}</td><td></td></tr></tbody>`:`<tr class="tot so-dir"><td>Saldo disponível</td><td></td><td class="n">${fmt(c.saldo)}</td><td></td></tr></tbody>`):(PROF?'<tbody><tr><td class="empty">Ainda não registou atividades.</td></tr></tbody>':'<tbody><tr><td class="empty">Ainda não há atividades registadas. O saldo é o banco total: '+fmt(c.total)+'.</td></tr></tbody>');
+    return`<tr${!x.rem&&x.i===D.edit?' style="background:var(--panel)"':''}><td>${esc(x.desc)}${x.rem?'<span class="tag">registada pelo professor</span>':''}${x.prof?'<span class="tag">enviada pelo professor</span>':''}${!PROF&&!x.rem&&x.aviso&&x.aviso.n?`<span class="tag so-dir" title="Aviso por e-mail preparado a ${esc(dataPT(x.aviso.d))}">aviso enviado a ${x.aviso.n} ${x.aviso.n===1?'professor':'professores'}</span>`:''}<div class="days">${det}</div></td><td class="n">${x.sess?Object.keys(g).length:1}</td><td class="n">${fmt(actMin(x))}</td><td style="white-space:nowrap">${x.rem?`<button type="button" class="ghost sm" data-rr="${esc(x.id||'')}">Remover</button>`:`<button type="button" class="ghost sm" data-ae="${x.i}">Editar</button> <button type="button" class="ghost sm" data-ar="${x.i}">Remover</button>${PROF?'':` <button type="button" class="ghost sm so-dir" data-am="${x.i}" title="Avisar professores por e-mail" aria-label="Avisar professores por e-mail">✉ Avisar</button>`}`}</td></tr>`}).join('')+(PROF?`<tr class="tot"><td>Total registado</td><td></td><td class="n">${fmt(c.usado)}</td><td></td></tr></tbody>`:`<tr class="tot so-dir"><td>Saldo disponível</td><td></td><td class="n">${fmt(c.saldo)}</td><td></td></tr></tbody>`):(PROF?'<tbody><tr><td class="empty">Ainda não registou atividades.</td></tr></tbody>':'<tbody><tr><td class="empty">Ainda não há atividades registadas. O saldo é o banco total: '+fmt(c.total)+'.</td></tr></tbody>');
   renderLink();
   renderDraft();
   // lista
@@ -856,6 +867,42 @@ $('tAct').addEventListener('click',e=>{const b=e.target.closest('[data-ar]'),ed=
   if(b){const i=+b.dataset.ar;S.acts.splice(i,1);if(D.edit===i)resetDraft();else if(D.edit>i)D.edit--;render();if(PROF)syncProf()}
   const rr=e.target.closest('[data-rr]');if(rr&&DBX&&S.uid&&REM[S.uid]){const d=REM[S.uid],items=(d.items||[]).filter(x=>x.id!==rr.dataset.rr);wchain=wchain.then(()=>DBX.doc('atividades/'+S.uid).set({...d,items})).catch(()=>flash('Não foi possível remover.'))}
   if(ed){const i=+ed.dataset.ae,x=S.acts[i];D.edit=i;D.desc=x.desc;D.sess=x.sess?x.sess.map(s=>({...s})):[{data:x.data||hoje(),ent:'',sai:''}];render();$('aDesc').scrollIntoView({behavior:'smooth',block:'center'})}});
+// ---- avisar professores por e-mail (abre o programa de e-mail com os professores em BCC) ----
+let MAIL=null;
+const encM=e=>String(e).replace(/[%&?#=+ ]/g,c=>encodeURIComponent(c));
+const okMail=e=>/^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/.test(String(e||'').trim());
+function mailProfs(){return L.map((t,i)=>i===editIdx?S:t).filter(t=>t&&(t.nome||t.email)).map(t=>({nome:String(t.nome||'').trim()||'Sem nome',email:String(t.email||'').trim().toLowerCase(),eu:t===S||(S.pid&&t.pid===S.pid)}))
+  .sort((a,b)=>a.nome.localeCompare(b.nome,'pt',{sensitivity:'base'}))}
+function mailAct(){return MAIL&&(S.acts||[]).find(a=>a.id===MAIL.id)}
+function mailDatas(a){const g=byDay(a);return Object.keys(g).sort().map(d=>`${dataPT(d)}, ${g[d].map(x=>`${x.ent}–${x.sai}`).join(' e ')}`)}
+function abrirMail(i){const a=(S.acts||[])[i];if(!a)return;if(!a.id){a.id=mkid()}
+  const ds=mailDatas(a),app=location.origin;
+  MAIL={id:a.id,sel:new Set(),q:''};
+  $('mailTit').textContent='Avisar professores por e-mail · '+(a.desc||'Atividade');
+  $('mailAss').value='Registo de atividade: '+(a.desc||'Atividade');
+  $('mailTxt').value=`Olá,\n\nParticipou na atividade «${a.desc||'Atividade'}»`+(ds.length===1?` (${ds[0]}).`:`, nos dias:\n${ds.map(x=>'  • '+x).join('\n')}`)+
+    `\n\nPedimos que a registe na aplicação de gestão pessoal administrativa da AMOA, na secção «As minhas atividades», com a data e as horas em que participou, e a envie para validação:\n${app}\n\nObrigado.\nA direção`;
+  $('mailQ').value='';$('mailMsg').textContent='';$('mailBox').hidden=false;renderMailLista();$('mailBox').scrollIntoView({behavior:'smooth',block:'start'});setTimeout(()=>$('mailQ').focus({preventScroll:true}),350)}
+function renderMailLista(){if(!MAIL)return;const q=norm(MAIL.q),ps=mailProfs().filter(p=>!q||norm(p.nome).includes(q)||p.email.includes(q));
+  $('mailLista').innerHTML=ps.length?ps.map(p=>{const ok=okMail(p.email);return`<label style="display:flex;gap:10px;align-items:center;padding:6px 0;border-top:1px solid var(--line);font-size:14px;cursor:${ok?'pointer':'default'};${ok?'':'opacity:.6'}"><input type="checkbox" data-me="${esc(p.email)}"${ok?'':' disabled'}${ok&&MAIL.sel.has(p.email)?' checked':''} style="width:18px;height:18px;flex:none"><span style="min-width:0;overflow-wrap:anywhere"><b>${esc(p.nome)}</b>${p.eu?' <span class="hint">· ficha aberta</span>':''}<span class="hint" style="display:block">${ok?esc(p.email):'sem e-mail na ficha'}</span></span></label>`}).join(''):'<p class="empty">Nenhum professor encontrado.</p>';
+  mailN()}
+function mailN(){const n=MAIL?MAIL.sel.size:0;$('mailN').textContent=n?`${n} ${n===1?'professor escolhido':'professores escolhidos'}`:'Nenhum professor escolhido'}
+function mailSel(){if(!MAIL||!MAIL.sel.size){$('mailMsg').textContent='Escolha pelo menos um professor.';$('mailMsg').style.color='var(--coral)';return null}$('mailMsg').style.color='';return[...MAIL.sel]}
+function mailFeito(n){const a=mailAct();if(a){a.aviso={n,d:hoje()};if(editIdx>=0&&L[editIdx])L[editIdx].acts=JSON.parse(JSON.stringify(S.acts));render();try{persist()}catch(e){}}}
+$('mailLista').addEventListener('change',e=>{const c=e.target.closest('[data-me]');if(!c||!MAIL)return;c.checked?MAIL.sel.add(c.dataset.me):MAIL.sel.delete(c.dataset.me);$('mailMsg').textContent='';mailN()});
+$('mailQ').addEventListener('input',e=>{if(!MAIL)return;MAIL.q=e.target.value;renderMailLista()});
+$('mailTodos').addEventListener('click',()=>{if(!MAIL)return;const q=norm(MAIL.q);mailProfs().filter(p=>okMail(p.email)&&(!q||norm(p.nome).includes(q)||p.email.includes(q))).forEach(p=>MAIL.sel.add(p.email));renderMailLista()});
+$('mailNenhum').addEventListener('click',()=>{if(!MAIL)return;MAIL.sel.clear();renderMailLista()});
+$('mailFechar').addEventListener('click',()=>{MAIL=null;$('mailBox').hidden=true});
+$('mailAbrir').addEventListener('click',()=>{const l=mailSel();if(!l)return;const eu=(ME&&ME.email)||'';
+  const url='mailto:'+encM(eu)+'?bcc='+l.map(encM).join(',')+'&subject='+encodeURIComponent($('mailAss').value)+'&body='+encodeURIComponent($('mailTxt').value);
+  if(url.length>1900){$('mailMsg').textContent='São muitos professores para abrir de uma vez no programa de e-mail. Use «Abrir no Gmail» ou «Copiar e-mails» e cole-os no campo BCC.';$('mailMsg').style.color='var(--coral)';return}
+  location.href=url;mailFeito(l.length);$('mailMsg').textContent=`Abri o programa de e-mail com ${l.length} ${l.length===1?'professor':'professores'} em BCC. Se não abriu nada, use «Abrir no Gmail» ou «Copiar e-mails».`});
+$('mailGmail').addEventListener('click',()=>{const l=mailSel();if(!l)return;const eu=(ME&&ME.email)||'';
+  window.open('https://mail.google.com/mail/?view=cm&fs=1'+(eu?'&to='+encodeURIComponent(eu):'')+'&bcc='+l.map(encodeURIComponent).join(',')+'&su='+encodeURIComponent($('mailAss').value)+'&body='+encodeURIComponent($('mailTxt').value),'_blank','noopener');
+  mailFeito(l.length);$('mailMsg').textContent=`Abri o Gmail num separador novo com ${l.length} ${l.length===1?'professor':'professores'} em BCC.`});
+$('mailCopiar').addEventListener('click',()=>{const l=mailSel();if(!l)return;copy(l.join(', '),`${l.length} ${l.length===1?'e-mail copiado':'e-mails copiados'}: cole no campo BCC.`);mailFeito(l.length)});
+$('tAct').addEventListener('click',e=>{const m=e.target.closest('[data-am]');if(m)abrirMail(+m.dataset.am)});
 const q=v=>'"'+String(v).replace(/"/g,'""')+'"';
 const copy=async(t,ok)=>{try{await navigator.clipboard.writeText(t);flash(ok)}catch(e){flash('O navegador não permitiu copiar.')}};
 $('csvAct').addEventListener('click',()=>{const lines=[['Professor','Atividade','Data','Período','Entrada','Saída','Horas'].map(q).join(';')];
@@ -1423,7 +1470,7 @@ fdFill();
 G.tab=G.tab||'2025';setTab(G.tab);$('tabSal').value=G.tab;nivelOpts();
 $('expAll').addEventListener('click',()=>{read();copy(JSON.stringify({tipo:'amoa-backup',v:1,S,L,editIdx,G}),'Cópia de segurança copiada: guarde-a num ficheiro de texto.')});
 function travar(){document.querySelectorAll('#frm input,#frm select,#frm textarea,#frm button,#calendario input,#calendario select,#calendario button,#tsBand input,#tsBand select,#tsBand button').forEach(x=>{if(!['tsVer','tsResVer','tsRegVer','parVer','horVer'].includes(x.id))x.disabled=true})}
-render=(r=>function(){r();if(MP)travar();try{verBtn()}catch(e){}})(render);
+render=(r=>function(){r();if(MP)travar();try{verBtn()}catch(e){}try{if(MAIL&&!mailAct()){MAIL=null;$('mailBox').hidden=true}}catch(e){}})(render);
 fill();render();
 // ---- base de dados da AMOA (Supabase) ----
 // estado/geral: calendário, professor aberto, ordem da lista · professores/<pid>: um registo por professor
