@@ -554,16 +554,23 @@ $('discBox').addEventListener('change',()=>{S.discAuto=false;S.discManual=true;$
 function readDisc(){const dl=$('discList');if(!dl)return;S.disc=DISC.filter(x=>dl.querySelector(`[data-disc="${x}"]`)?.checked);const il=$('instList');S.inst=S.disc.includes('Instrumento')?INST.filter(x=>il.querySelector(`[data-inst="${CSS.escape(x)}"]`)?.checked):[];$('instBox').hidden=!S.disc.includes('Instrumento')}
 const blank=()=>({nome:'',ref:22,letivas:22,blocos:29,auto:true,bc:29,dur:45,cargo:false,artistico:false,semanas:'',pct:100,semana:['','','','','',''],ferBase:22,fer4:true,fer2:false,fer:{},extra:[],nivelAuto:true,acts:[],disc:[],inst:[],form:[],foDev:{},foPres:{}});
 let S=blank(),L=[],editIdx=-1,G={Y:curY(),anos:{}};
+// BASE/BG: o que a base de dados tinha da última vez que se leu ou gravou; a diferença para L/G é o que falta enviar
+let BASE={},BG=null,SEMBASE=false;const APAGAR=new Set();
+const clo=x=>x===undefined?undefined:JSON.parse(JSON.stringify(x));
 try{
   const d=JSON.parse(localStorage.getItem(KEY)||'null');
-  if(d){S=Object.assign(blank(),d.S||{});L=d.L||[];editIdx=d.editIdx??-1;G=Object.assign(G,d.G||{})}
+  if(d){S=Object.assign(blank(),d.S||{});L=d.L||[];editIdx=d.editIdx??-1;G=Object.assign(G,d.G||{});
+    SEMBASE=!d.B;const bp=(d.B&&d.B.p)||{};L.forEach(t=>{if(!t.pid)return;if(t.pid in bp){if(bp[t.pid])BASE[t.pid]=bp[t.pid]}else BASE[t.pid]=clo(t)});BG=d.B?(d.B.G||clo(G)):null}
   else{const o=JSON.parse(localStorage.getItem('amoa-horas-v1')||'null');if(o){const strip=x=>{const y=Object.assign(blank(),x);delete y.par;delete y.hpd;y.semanas='';return y};S=strip(o.S||{});L=(o.L||[]).map(strip);editIdx=o.editIdx??-1}}
 }catch(e){}
 const A=()=>(G.anos[G.Y]=G.anos[G.Y]||seedAno(G.Y));
 let PROF=false,DBX=null,UID=null,REM={},PN={},USR=null,profRef=null,wchain=Promise.resolve(),profData={};
 const mkid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const LABERTOS=new Set();let TSABERTO=false,TSRESABERTO=false,PARABERTO=false,HORABERTO=false;let MP=false;
-const persist=()=>{if(PROF||MP)return;try{localStorage.setItem(KEY,JSON.stringify({S,L,editIdx,G}))}catch(e){}try{scheduleSync()}catch(e){}};
+const guardarLocal=()=>{try{const p={};L.forEach(t=>{const b=BASE[t.pid];if(!b)p[t.pid]=null;else if(!igual(b,t))p[t.pid]=b});localStorage.setItem(KEY,JSON.stringify({S,L,editIdx,G,B:{p,G:BG&&!igual(BG,G)?BG:null}}))}catch(e){}};
+// a ficha aberta passa logo para a lista: tudo o que se escreve fica gravado, sem ter de carregar em Atualizar
+function espelhar(){if(!PROF&&!MP&&fichaAberta()){S.pid=L[editIdx].pid;L[editIdx]=clo(S)}}
+const persist=()=>{if(PROF||MP)return;try{espelhar()}catch(e){}guardarLocal();try{scheduleSync()}catch(e){}};
 const ferDir=s=>num(s.ferBase)+(s.fer4?4:0)+(s.fer2?2:0);
 function sugFerias(s,Y){const a=A(),out=[];let d=`${Y+1}-08-31`;const lim=`${Y}-09-01`;while(out.length<ferDir(s)&&d>=lim){if(!isWk(d)&&a.cal[d]?.t!=='H')out.push(d);d=addDia(d,-1)}return out.sort()}
 // agrupa os dias de férias em períodos: dias úteis seguidos (fins de semana e feriados no meio não partem o período)
@@ -937,7 +944,7 @@ $('tLista').addEventListener('click',e=>{const pg=e.target.closest('[data-pgo]')
 $('tLista').addEventListener('click',e=>{if(e.target.closest('[data-pgo]'))return;const l=e.target.closest('[data-ll]'),r=e.target.closest('[data-lr]'),x=e.target.closest('[data-lx]');
   if(x){const id=x.dataset.lx;LABERTOS.has(id)?LABERTOS.delete(id):LABERTOS.add(id);render();return}
   if(l){if(!podeTrocar())return;actMsg('');foMsg('');TSABERTO=false;HORABERTO=false;editIdx=+l.dataset.ll;S=Object.assign(blank(),JSON.parse(JSON.stringify(L[editIdx])));resetDraft();fill();render();window.scrollTo({top:0,behavior:'smooth'})}
-  if(r){const i=+r.dataset.lr;L.splice(i,1);if(editIdx===i)editIdx=-1;else if(editIdx>i)editIdx--;render()}});
+  if(r){const i=+r.dataset.lr;if(L[i].pid)APAGAR.add(L[i].pid);L.splice(i,1);if(editIdx===i)editIdx=-1;else if(editIdx>i)editIdx--;render()}});
 $('csv').addEventListener('click',()=>{const d=m=>(m/60).toFixed(2).replace('.',',');const src=L.length?L:[S];
   const lines=[['Ano letivo','Professor','Horas letivas','Blocos','Duração bloco (min)','Minutos lecionados','Não letiva (h)','Individual (h)','Estabelecimento/semana (h)','Banco/semana (h)','Dias letivos','Semanas','Banco estabelecimento (h)','Dias de paragem creditados','Banco paragens (h)','Férias marcadas','Direito a férias','Banco total (h)','Usado (h)','Saldo (h)','Nível','Retribuição base (€)','Horas acima/abaixo de 22','Acréscimo/redução mensal (€)','Retribuição mensal a pagar (€)','Dias com subsídio de alimentação','Subsídio de alimentação (€)','Custo total para a entidade após TSU (€)','Tempo de serviço (dias)','Formação concluída em '+foY0()+' (h)','Formação devida em '+foY0()+' (h)','Formação em falta em '+foY0()+' (h)'].map(q).join(';')];
   src.forEach(p=>{const k=calc(p);lines.push([`${G.Y}/${G.Y+1}`,q(p.nome||'Sem nome'),String(k.Lh).replace('.',','),k.bt,p.dur,Math.round(k.lec),d(k.nl),d(k.ind),d(k.est),d(k.banco),k.dL,String(+k.semanas.toFixed(2)).replace('.',','),d(k.bEst),k.dP,d(k.bPar),k.dF,k.ferDir,d(k.total),d(k.usado),d(k.saldo),q(p.nivel||''),k.rm.toFixed(2).replace('.',','),String(k.nDif).replace('.',','),k.ajuste.toFixed(2).replace('.',','),k.rmTot.toFixed(2).replace('.',','),k.dSA,k.subAl.toFixed(2).replace('.',','),(k.rm?k.custo:0).toFixed(2).replace('.',','),calcTS(p).total.toFixed(1).replace('.',','),(()=>{const f=calcFO(p).cur;if(!f)return';;';return[f.feitas,f.dev,f.falta].map(v=>String(Math.round(v*10)/10).replace('.',',')).join(';')})()].join(';'))});
@@ -1504,46 +1511,75 @@ fill();render();
 const SB_URL='https://alnnjuseidqavtlnfolf.supabase.co',SB_KEY='sb_publishable_MOvX9YqFHWkJV-JT5zjBMQ_j9Z5n5uL';
 const sb=window.supabase?window.supabase.createClient(SB_URL,SB_KEY):null;
 const CLIENT='c'+mkid();
-let cloudOn=false,syncT=null,syncing=false,syncAgain=false,ME=null,remoteT=null,syncFalhou=false,LEGADO=null,aposSync=[];const lastW={};
+let cloudOn=false,syncT=null,syncing=false,syncAgain=false,ME=null,remoteT=null,syncFalhou=false,LEGADO=null,LIMPAR=false,GSRV={},aposSync=[];let ultTecla=0;
 const cloudMsg=(t,c)=>{const el=$('cloud');if(el){el.textContent=t;el.style.color=c||''}};
 const ensurePids=()=>{L.forEach(t=>{if(!t.pid)t.pid=mkid()});if(editIdx>=0&&L[editIdx])S.pid=L[editIdx].pid};
 const sbErr=r=>{if(r&&r.error)throw r.error;return r};
-// POR_ENVIAR fica marcado enquanto houver alterações que a base de dados ainda não confirmou
-const POR_ENVIAR='amoa-por-enviar',porEnviar=v=>{try{v?localStorage.setItem(POR_ENVIAR,'1'):localStorage.removeItem(POR_ENVIAR)}catch(e){}};
-function scheduleSync(){if(!cloudOn)return;porEnviar(true);clearTimeout(syncT);cloudMsg('A guardar…');syncT=setTimeout(()=>{syncT=null;doSync()},1200)}
-const geralJson=ordem=>JSON.stringify({G,ordem,...(LEGADO?{S:LEGADO,editIdx:-1}:{})});
+function scheduleSync(){if(!cloudOn)return;if(!syncT&&!syncing&&!sujo())return;clearTimeout(syncT);cloudMsg('A guardar…');syncT=setTimeout(()=>{syncT=null;doSync()},1200)}
+// ---- várias pessoas ao mesmo tempo: junta campo a campo o que cada uma alterou (base = o que ambas tinham antes) ----
+const canon=x=>JSON.stringify(x,(k,v)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.keys(v).sort().reduce((o,c)=>{o[c]=v[c];return o},{}):v);
+function igual(a,b){return a===b||JSON.stringify(a)===JSON.stringify(b)||canon(a)===canon(b)}
+const eObj=x=>!!x&&typeof x==='object'&&!Array.isArray(x),CONJ=['disc','inst','gfDone'];
+const comId=l=>Array.isArray(l)&&l.every(x=>eObj(x)&&x.id!=null)&&new Set(l.map(x=>String(x.id))).size===l.length;
+const datas=l=>Array.isArray(l)&&l.every(x=>typeof x==='string'&&/^\d{4}-\d\d-\d\d$/.test(x));
+function juntar(b,m,t,k,minha=true){if(igual(m,b))return t;if(igual(t,b)||igual(m,t))return m;
+  if(eObj(m)&&eObj(t)){const o={},bb=eObj(b)?b:{};new Set([...Object.keys(t),...Object.keys(m)]).forEach(c=>{const v=juntar(bb[c],m[c],t[c],c,minha);if(v!==undefined)o[c]=v});return o}
+  if(Array.isArray(m)&&Array.isArray(t)){const bl=Array.isArray(b)?b:[];
+    if(CONJ.includes(k)||(datas(m)&&datas(t))){const r=t.filter(x=>m.includes(x)||!bl.includes(x)).concat(m.filter(x=>!t.includes(x)&&!bl.includes(x)));return datas(r)?r.sort():r}
+    if(k==='semana'&&m.length===t.length)return m.map((x,i)=>juntar(bl[i],x,t[i],'',minha));
+    if(comId(m)&&comId(t)&&comId(bl)){const de=(l,id)=>l.find(x=>String(x.id)===String(id)),r=[];
+      t.forEach(x=>{const mi=de(m,x.id),bi=de(bl,x.id);if(mi)r.push(juntar(bi,mi,x,'',minha));else if(!bi||!igual(x,bi))r.push(x)});
+      m.forEach(x=>{if(de(t,x.id))return;const bi=de(bl,x.id);if(!bi||!igual(x,bi))r.push(x)});return r}}
+  if(m===undefined)return t;if(t===undefined)return m;return minha?m:t}
+const sujo=()=>LIMPAR||!igual(G,BG)||L.some(t=>!t.pid||!igual(t,BASE[t.pid]))||[...APAGAR].some(p=>BASE[p]);
+// junta o que veio da base de dados ao que esta pessoa tem aberto; devolve o que mudou no ecrã
+function fundir(r,ini){if(!ini)espelhar();ensurePids();const minha=!(ini&&SEMBASE);
+  const lA=L.map(t=>canon(t)).join(),sA=canon(S),gA=canon(G),N=[],nb={},meus=new Map(L.map(t=>[t.pid,t])),la=new Set();
+  let pid=editIdx>=0&&L[editIdx]?L[editIdx].pid:null;
+  if(ini&&!pid&&S.pid&&r.profs.some(x=>x.pid===S.pid)){pid=S.pid;meus.set(pid,clo(S))}
+  r.profs.forEach(x=>{if(!x||!x.data)return;const t=Object.assign(x.data,{pid:x.pid}),b=BASE[x.pid],m=meus.get(x.pid);la.add(x.pid);nb[x.pid]=clo(t);
+    if(m)N.push(juntar(b||{},m,t,'',minha));else if(!APAGAR.has(x.pid))N.push(t)});
+  APAGAR.forEach(p=>{if(!la.has(p))APAGAR.delete(p)});
+  meus.forEach((m,p)=>{if(!la.has(p)&&(!BASE[p]||!igual(m,BASE[p])))N.push(m)});
+  L=clo(N);BASE=nb;
+  if(r.geral&&r.geral.G){const g=r.geral.G,bg=BG||clo(G),eu=clo(G),n=Object.assign({anos:{}},clo(BG||!ini?juntar(bg,G,g,''):g)),nbg=clo(g);GSRV={};
+    // o ano e a tabela que cada pessoa está a ver não mudam por causa das outras
+    ['Y','tab'].forEach(k=>{if(!igual(eu[k],bg[k])&&BG)n[k]=eu[k];else{if(ini)n[k]=g[k]!==undefined?g[k]:eu[k];else{GSRV[k]=g[k];n[k]=eu[k]}nbg[k]=n[k]}});G=n;BG=nbg}
+  let mudouS=false;if(pid){const edId=D.edit>=0&&(S.acts||[])[D.edit]?S.acts[D.edit].id:'';editIdx=L.findIndex(t=>t.pid===pid);S=editIdx>=0?Object.assign(blank(),clo(L[editIdx])):blank();mudouS=canon(S)!==sA;
+    if(edId){D.edit=S.acts.findIndex(a=>a.id===edId)}else if(D.edit>=0)D.edit=-1}
+  SEMBASE=false;return{mudouS,mudou:mudouS||gA!==canon(G)||lA!==L.map(t=>canon(t)).join()}}
+// volta a desenhar sem tirar a pessoa do campo onde está a escrever nem perder o que ainda não registou
+function redesenhar(mudouS){const a=document.activeElement,campo=a&&/^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName)&&!/^(file|checkbox|radio)$/.test(a.type)?a:null;let sel='',v,i0,i1;
+  if(campo){sel=campo.id?'#'+CSS.escape(campo.id):campo.tagName+[...campo.attributes].filter(x=>x.name.startsWith('data-')).map(x=>`[${x.name}="${CSS.escape(x.value)}"]`).join('');v=campo.value;try{i0=campo.selectionStart;i1=campo.selectionEnd}catch(e){}}
+  setTab(G.tab||'2025');$('tabSal').value=G.tab||'2025';nivelOpts();
+  if(mudouS){const fd=FD;fill();FD=fd;fdFill()}
+  render();
+  if(campo&&document.activeElement!==campo){const n=document.querySelector(sel);if(n){n.focus({preventScroll:true});if(n.value!==v){n.value=v;n.addEventListener('blur',()=>n.dispatchEvent(new Event('change',{bubbles:true})),{once:true})}try{if(i0!=null)n.setSelectionRange(i0,i1)}catch(e){}}}}
 const fimSync=r=>{const l=aposSync;aposSync=[];l.forEach(f=>{try{f(r)}catch(e){}})};
+// grava só o que mudou e só por cima da versão que leu: se outra pessoa gravou entretanto, volta a ler, junta e tenta de novo
+async function gravarTudo(){for(let n=0;n<6;n++){const r=await lerNuvem();if(!cloudOn||MP)return false;
+    const f=fundir(r);if(f.mudou)redesenhar(f.mudouS);
+    const agora=new Date().toISOString(),quem={atualizado:agora,atualizado_por:CLIENT},conf=[];
+    const cond=(q,at)=>(at==null?q.is('atualizado',null):q.eq('atualizado',at)).select('atualizado_por'),lidos=new Map(r.profs.map(x=>[x.pid,x.atualizado]));
+    const ver=(x,ok)=>{if(x.error){if(x.error.code==='23505'){conf.push(1);return}throw x.error}if(x.data&&!x.data.length){conf.push(1);return}ok()};
+    const tarefas=L.map((t,i)=>({t:clo(t),i})).filter(({t})=>!igual(t,BASE[t.pid])).map(async({t,i})=>{const linha={data:t,ordem:i,...quem};
+      ver(lidos.has(t.pid)?await cond(sb.from('professores').update(linha).eq('pid',t.pid),lidos.get(t.pid)):await sb.from('professores').insert({pid:t.pid,...linha}).select('pid'),()=>{BASE[t.pid]=t})});
+    [...APAGAR].filter(p=>BASE[p]).forEach(p=>tarefas.push((async()=>{sbErr(await sb.from('professores').delete().eq('pid',p));delete BASE[p];APAGAR.delete(p)})()));
+    const ordem=L.map(t=>t.pid),oS=(r.geral&&r.geral.ordem)||[],g=clo(G);
+    if(!r.geral||LIMPAR||!igual(G,BG)||!igual([...ordem].sort(),[...oS].sort())){const data={G:Object.assign(clo(g),GSRV),ordem,...(LEGADO?{S:LEGADO,editIdx:-1}:{})};
+      tarefas.push((async()=>ver(r.geral?await cond(sb.from('estado').update({data,...quem}).eq('id','geral'),r.geralAt):await sb.from('estado').insert({id:'geral',data,...quem}).select('id'),()=>{BG=g;LIMPAR=false}))())}
+    const fim=await Promise.allSettled(tarefas),mau=fim.find(x=>x.status==='rejected');if(!cloudOn||MP)return false;guardarLocal();if(mau)throw mau.reason;
+    if(!conf.length)return true;await new Promise(ok=>setTimeout(ok,150+Math.random()*350))}
+  throw new Error('ocupado')}
 async function doSync(){if(!cloudOn)return;if(syncing){syncAgain=true;return}syncing=true;
-  try{ensurePids();const ordem=L.map(t=>t.pid),gj=geralJson(ordem),agora=new Date().toISOString();
-    if(lastW.geral!==gj){sbErr(await sb.from('estado').upsert({id:'geral',data:JSON.parse(gj),atualizado:agora,atualizado_por:CLIENT}));lastW.geral=gj}
-    const vivos=new Set(),mud=[];L.forEach((t,i)=>{vivos.add(t.pid);const j=JSON.stringify(t)+'|'+i;if(lastW['p:'+t.pid]!==j)mud.push({pid:t.pid,data:JSON.parse(JSON.stringify(t)),ordem:i,atualizado:agora,atualizado_por:CLIENT,_j:j})});
-    if(mud.length){sbErr(await sb.from('professores').upsert(mud.map(({_j,...r})=>r)));mud.forEach(r=>lastW['p:'+r.pid]=r._j)}
-    const mortos=Object.keys(lastW).filter(k=>k.startsWith('p:')&&!vivos.has(k.slice(2))).map(k=>k.slice(2));
-    if(mortos.length){sbErr(await sb.from('professores').delete().in('pid',mortos));mortos.forEach(p=>delete lastW['p:'+p])}
+  try{ensurePids();espelhar();if(sujo()&&!await gravarTudo())return;
     syncFalhou=false;
     if(!fichaAberta()&&(String(S.nome||'').trim()||(S.acts||[]).length||(S.form||[]).length))cloudMsg('Rascunho: esta ficha ainda não está na lista. Carregue em «Guardar professor na lista».','var(--coral)');
-    else cloudMsg('Guardado na base de dados ✓ · disponível noutros computadores','var(--teal)');
-    if(!syncAgain){if(!syncT)porEnviar(false);fimSync(true)}}
-  catch(e){syncFalhou=true;fimSync(false);cloudMsg('Não foi possível guardar na base de dados; os dados ficam neste navegador e volto a tentar.','var(--coral)');setTimeout(scheduleSync,8000)}
-  finally{syncing=false;if(syncAgain){syncAgain=false;scheduleSync()}}}
+    else if(!syncT)cloudMsg('Guardado na base de dados ✓ · disponível noutros computadores','var(--teal)');
+    if(!syncAgain)fimSync(true)}
+  catch(e){syncFalhou=true;fimSync(false);cloudMsg('Não foi possível guardar na base de dados; os dados ficam neste navegador e volto a tentar.','var(--coral)');setTimeout(()=>{if(!syncT)doSync()},8000)}
+  finally{syncing=false;if(syncAgain){syncAgain=false;doSync()}}}
 window.addEventListener('beforeunload',e=>{if(cloudOn&&(syncT||syncing||syncFalhou)){e.preventDefault();e.returnValue=''}});
-// a ficha que esta pessoa tem aberta, com o que mudou na base de dados: as atividades e formações são sempre as da
-// base de dados; nos outros campos mantém o que a pessoa alterou e ainda não guardou
-const daFicha=['acts','form','foPres','foDev','pid'];
-function juntarFicha(minha,base,nova){const r=Object.assign(blank(),JSON.parse(JSON.stringify(nova)));
-  Object.keys(minha).forEach(k=>{if(daFicha.includes(k))return;if(base&&base[k]!==undefined&&JSON.stringify(minha[k])!==JSON.stringify(base[k]))r[k]=minha[k]});return r}
-function aplicarNuvem(geral,profs){const byId={},antes=S,base=editIdx>=0?L[editIdx]:null,rascunho=D,edId=D.edit>=0&&S.acts[D.edit]?S.acts[D.edit].id:'',fd=FD;profs.forEach(r=>{if(r&&r.data){const t=r.data;t.pid=r.pid;byId[r.pid]=t}});
-  const ordem=Array.isArray(geral.ordem)?geral.ordem:Object.keys(byId);
-  L=ordem.map(id=>byId[id]).filter(Boolean).concat(Object.values(byId).filter(t=>!ordem.includes(t.pid)));
-  if(geral.G)G=Object.assign({Y:curY(),anos:{}},geral.G);
-  const minha=antes.pid&&byId[antes.pid],solta=!minha&&!base;
-  if(minha){S=juntarFicha(antes,base,minha);editIdx=L.indexOf(minha)}else{S=solta?antes:blank();editIdx=-1}
-  lastW.geral=geralJson(L.map(t=>t.pid));L.forEach((t,i)=>{lastW['p:'+t.pid]=JSON.stringify(t)+'|'+i});
-  try{localStorage.setItem(KEY,JSON.stringify({S,L,editIdx,G}))}catch(e){}
-  setTab(G.tab||'2025');$('tabSal').value=G.tab||'2025';nivelOpts();resetDraft();fill();
-  // o que se está a escrever não se perde quando chegam alterações de outro computador
-  if(minha||solta){const n=edId?S.acts.findIndex(a=>a.id===edId):-1;if(!edId||n>=0){D=rascunho;D.edit=n}FD=fd;fdFill()}
-  render()}
 // atividades e formações que ficaram num rascunho antigo e nunca chegaram à ficha
 function porGuardar(r,base){const t=r&&r.pid&&L.find(x=>x.pid===r.pid);if(!t)return null;const kz=sessKeys(t.acts),ja=new Set([...(t.acts||[]),...(t.form||[]),...((base&&base.acts)||[]),...((base&&base.form)||[])].map(x=>x.id).filter(Boolean));
   const acts=(r.acts||[]).filter(a=>!ja.has(a.id)&&!(a.sess||[]).some(x=>kz.has(sk(x)))),form=(r.form||[]).filter(f=>!ja.has(f.id)&&!(t.form||[]).some(x=>norm(x.titulo)===norm(f.titulo)&&(x.fim||x.ini)===(f.fim||f.ini)));
@@ -1552,25 +1588,26 @@ function recuperarRascunho(r,base){const x=porGuardar(r,base);if(!x)return;
   if(!confirm(`Encontrei registos na ficha de ${x.t.nome||'um professor'} que ficaram só em rascunho:\n\n${x.acts.map(a=>'• Atividade: '+a.desc).concat(x.form.map(f=>'• Formação: '+f.titulo)).join('\n')}\n\nOK: guardar na ficha. Cancelar: descartar.`))return;
   x.t.acts=(x.t.acts||[]).concat(JSON.parse(JSON.stringify(x.acts)));x.t.form=(x.t.form||[]).concat(JSON.parse(JSON.stringify(x.form)));
   if(S.pid===x.t.pid){S.acts=JSON.parse(JSON.stringify(x.t.acts));S.form=JSON.parse(JSON.stringify(x.t.form))}}
-async function lerNuvem(){const [g,ps]=await Promise.all([sb.from('estado').select('data').eq('id','geral').maybeSingle(),sb.from('professores').select('pid,data,ordem').order('ordem')]);sbErr(g);sbErr(ps);return{geral:g.data&&g.data.data,profs:ps.data||[]}}
+async function lerNuvem(){const [g,ps]=await Promise.all([sb.from('estado').select('data,atualizado').eq('id','geral').maybeSingle(),sb.from('professores').select('pid,data,ordem,atualizado').order('ordem')]);sbErr(g);sbErr(ps);return{geral:g.data&&g.data.data,geralAt:g.data&&g.data.atualizado,profs:ps.data||[]}}
 async function iniciarNuvem(){
   cloudMsg('A ligar à base de dados…');
   try{const r=await lerNuvem();
     if(r.geral){const meu=JSON.parse(JSON.stringify(S)),mb=editIdx>=0&&L[editIdx]?JSON.parse(JSON.stringify(L[editIdx])):null,velho=r.geral.S||null;
       const vazia=x=>!x||!(String(x.nome||'').trim()||(x.acts||[]).length||(x.form||[]).length);
-      aplicarNuvem(r.geral,r.profs);cloudOn=true;cloudMsg('Dados carregados da base de dados ✓','var(--teal)');
-      recuperarRascunho(meu,localStorage.getItem(POR_ENVIAR)?null:mb);
+      const semBase=SEMBASE;fundir(r,true);resetDraft();fill();redesenhar(false);cloudOn=true;cloudMsg('Dados carregados da base de dados ✓','var(--teal)');
+      if(semBase)recuperarRascunho(meu,localStorage.getItem('amoa-por-enviar')?null:mb);localStorage.removeItem('amoa-por-enviar');
       // rascunho partilhado das versões anteriores: recupera-o uma vez e deixa de o usar
       if(!vazia(velho)){if(L.some(t=>t.pid===velho.pid))recuperarRascunho(velho,null);
         else if(vazia(S)){S=Object.assign(blank(),velho);editIdx=-1;resetDraft();fill()}
         else if(JSON.stringify(velho.acts)!==JSON.stringify(S.acts))LEGADO=velho}
-      if(velho&&!LEGADO)lastW.geral='';render()}
+      if(velho&&!LEGADO)LIMPAR=true;render()}
     else{cloudOn=true;ensurePids();cloudMsg('A copiar os dados deste navegador para a base de dados…');await doSync()}
     // alterações feitas noutro computador chegam aqui
-    const remoto=p=>{const n=p.new||{};if(PREV||n.atualizado_por===CLIENT)return;clearTimeout(remoteT);remoteT=setTimeout(async()=>{if(syncT||syncing){remoteT=setTimeout(()=>remoto(p),2000);return}
-      try{const r2=await lerNuvem();if(!r2.geral)return;const j=JSON.stringify({G:r2.geral.G,ordem:r2.geral.ordem});
-        const pj=r2.profs.map(x=>JSON.stringify(Object.assign(x.data||{},{pid:x.pid}))).join('\n'),lj=L.map(t=>JSON.stringify(t)).join('\n');if(j===lastW.geral&&pj===lj)return;
-        aplicarNuvem(r2.geral,r2.profs);cloudMsg('Atualizado com alterações feitas noutro computador ✓','var(--teal)')}catch(e){}},700)};
+    const remoto=p=>{const n=(p&&p.new)||{};if(PREV||n.atualizado_por===CLIENT)return;clearTimeout(remoteT);remoteT=setTimeout(async()=>{
+      const a=document.activeElement,aEscrever=a&&/^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName)&&Date.now()-ultTecla<4000;if(PREV||MP)return;if(syncT||syncing||aEscrever){remoteT=setTimeout(()=>remoto(p),1500);return}
+      try{const r2=await lerNuvem();if(!r2.geral||PREV||MP)return;if(syncing){remoto(p);return}const f=fundir(r2);if(!f.mudou)return;redesenhar(f.mudouS);if(!syncT)cloudMsg('Atualizado com alterações feitas noutro computador ✓','var(--teal)')}catch(e){}},700)};
+    ['keydown','input'].forEach(ev=>document.addEventListener(ev,()=>{ultTecla=Date.now()},true));
+    document.addEventListener('visibilitychange',()=>{if(!document.hidden)remoto()});
     sb.channel('amoa-calc').on('postgres_changes',{event:'*',schema:'public',table:'estado'},remoto).on('postgres_changes',{event:'*',schema:'public',table:'professores'},remoto)
       .on('postgres_changes',{event:'*',schema:'public',table:'atividades_pendentes'},()=>carregarPendentes()).on('postgres_changes',{event:'*',schema:'public',table:'formacoes_pendentes'},()=>carregarFoPend()).subscribe();
   }catch(e){cloudMsg('Não foi possível ligar à base de dados: os dados ficam neste navegador.','var(--coral)')}
@@ -1668,7 +1705,7 @@ $('impAllFile').addEventListener('change',async e=>{const f=e.target.files&&e.ta
 $('impAllBtn').addEventListener('click',()=>{let d;try{d=JSON.parse($('impAllTxt').value.trim())}catch(e){$('impAllMsg').textContent='O texto colado não é válido: copie-o de novo, completo.';return}
   if(!d||d.tipo!=='amoa-backup'||!Array.isArray(d.L)){$('impAllMsg').textContent='Estes dados não vêm da calculadora AMOA.';return}
   if(!confirm(`Substituir os dados atuais por ${d.L.length} ${d.L.length===1?'professor':'professores'} importados?`))return;
-  L=d.L.map(t=>Object.assign(blank(),t));G=Object.assign({Y:curY(),anos:{}},d.G||{});S=Object.assign(blank(),d.S||{});editIdx=typeof d.editIdx==='number'&&d.editIdx<L.length?d.editIdx:-1;
+  const antigos=L.map(t=>t.pid).filter(Boolean);L=d.L.map(t=>Object.assign(blank(),t));antigos.forEach(p=>{if(!L.some(t=>t.pid===p))APAGAR.add(p)});G=Object.assign({Y:curY(),anos:{}},d.G||{});S=Object.assign(blank(),d.S||{});editIdx=typeof d.editIdx==='number'&&d.editIdx<L.length?d.editIdx:-1;
   ensurePids();setTab(G.tab||'2025');$('tabSal').value=G.tab||'2025';nivelOpts();resetDraft();fill();render();
   $('impAllTxt').value='';$('impAllBox').hidden=true;flash(`${L.length} ${L.length===1?'professor importado':'professores importados'}.`)});
 
