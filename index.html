@@ -357,6 +357,7 @@ textarea{font:inherit;font-size:14px;width:100%;padding:8px 10px;border:1px soli
 <div class="acts"><button type="button" class="ghost sm" id="addSess">Adicionar período</button><button type="button" class="ghost sm" id="nextDay">Adicionar dia seguinte</button></div>
 <div class="hint" id="sessTot" style="margin-top:10px"></div>
 <div class="acts"><button type="button" id="addAct">Registar atividade</button><button type="button" class="ghost" id="cancelAct" hidden>Cancelar edição</button></div>
+<div class="hint so-dir" id="actMsg" role="status" style="font-weight:600;margin-top:6px"></div>
 </div>
 <div class="scroll" style="margin-top:14px"><table class="stack" id="tAct"></table></div>
 <div class="card so-dir" id="mailBox" hidden style="margin:14px 0">
@@ -799,7 +800,7 @@ function renderDraft(soft,err){
   $('sessTot').textContent=`Total desta atividade: ${fmt(tot)} em ${dias} ${dias===1?'dia':'dias'} e ${D.sess.length} ${D.sess.length===1?'período':'períodos'}`+(ov.size?' · Atenção: há períodos sobrepostos no mesmo dia.':'');
   $('aDesc').value=D.desc;$('aDescLbl').textContent=D.edit>=0?'Editar atividade':MP?'Registar nova atividade':'Nova atividade';$('addAct').textContent=D.edit>=0?'Guardar alterações':MP?'Enviar para validação':'Registar atividade';$('cancelAct').hidden=D.edit<0;
 }
-const flash=t=>{$('msg').textContent=t;setTimeout(()=>{$('msg').textContent=''},2500)};
+const flash=t=>{$('msg').style.color='';$('msg').textContent=t;setTimeout(()=>{$('msg').textContent=''},2500)};
 
 // ---- pintar ----
 function paint(d,toggle){
@@ -860,13 +861,35 @@ $('addAct').addEventListener('click',()=>{const v=D.sess.filter(s=>s.data||s.ent
   if(!v.length||v.some(s=>!s.data||!s.ent||!s.sai||dur(s.ent,s.sai)<=0)){renderDraft(false,true);$('sessTot').textContent='Preencha a data, a entrada e a saída de cada período.';return}
   {const kz=sessKeys((S.acts||[]).filter((a,i)=>i!==D.edit).concat(remOf(S))),dup=v.filter(x=>kz.has(sk(x)));const dd=new Set(),dupIn=v.filter(x=>{const k=sk(x);if(dd.has(k))return true;dd.add(k);return false});
    if(dup.length||dupIn.length){$('sessTot').textContent='Já existe uma atividade registada no mesmo dia e à mesma hora: '+dup.concat(dupIn).map(x=>`${dataPT(x.data)} ${x.ent}–${x.sai}`).join('; ')+'. Altere ou remova esse período.';return}}
+  if(!garantirFicha(actMsg))return;
   const x={id:(D.edit>=0&&S.acts[D.edit]?.id)||mkid(),desc:D.desc.trim()||'Atividade',sess:v.map(s=>({data:s.data,ent:s.ent,sai:s.sai}))};S.acts=S.acts||[];
-  if(D.edit>=0&&S.acts[D.edit])S.acts[D.edit]=x;else S.acts.push(x);resetDraft();render();if(PROF)syncProf()});
+  if(D.edit>=0&&S.acts[D.edit])S.acts[D.edit]=x;else S.acts.push(x);actSyncL();resetDraft();render();if(PROF)syncProf();else confirmarGuardado(actMsg,`Atividade «${x.desc}» guardada na ficha de ${S.nome||'professor'} ✓`)});
 $('cancelAct').addEventListener('click',()=>{resetDraft();render()});
 $('tAct').addEventListener('click',e=>{const b=e.target.closest('[data-ar]'),ed=e.target.closest('[data-ae]');
-  if(b){const i=+b.dataset.ar;S.acts.splice(i,1);if(D.edit===i)resetDraft();else if(D.edit>i)D.edit--;render();if(PROF)syncProf()}
+  if(b){const i=+b.dataset.ar;S.acts.splice(i,1);actSyncL();if(D.edit===i)resetDraft();else if(D.edit>i)D.edit--;render();if(PROF)syncProf();else if(fichaAberta())confirmarGuardado(actMsg,'Atividade removida ✓')}
   const rr=e.target.closest('[data-rr]');if(rr&&DBX&&S.uid&&REM[S.uid]){const d=REM[S.uid],items=(d.items||[]).filter(x=>x.id!==rr.dataset.rr);wchain=wchain.then(()=>DBX.doc('atividades/'+S.uid).set({...d,items})).catch(()=>flash('Não foi possível remover.'))}
   if(ed){const i=+ed.dataset.ae,x=S.acts[i];D.edit=i;D.desc=x.desc;D.sess=x.sess?x.sess.map(s=>({...s})):[{data:x.data||hoje(),ent:'',sai:''}];render();$('aDesc').scrollIntoView({behavior:'smooth',block:'center'})}});
+// ---- modo direção: atividades e formações ficam logo na ficha do professor aberto (tabela professores) ----
+function actMsg(t,c){const el=$('actMsg');if(el){el.textContent=t||'';el.style.color=c||''}}
+function fichaAberta(){return editIdx>=0&&!!L[editIdx]&&(!S.pid||L[editIdx].pid===S.pid)}
+function actSyncL(){if(!PROF&&!MP&&fichaAberta())L[editIdx].acts=JSON.parse(JSON.stringify(S.acts||[]))}
+function guardarFicha(){read();if(!S.pid)S.pid=mkid();const cp=JSON.parse(JSON.stringify(S));if(editIdx>=0&&L[editIdx])L[editIdx]=cp;else{L.push(cp);editIdx=L.length-1}}
+// sem uma ficha da lista aberta, o que se registasse ficava só num rascunho: pede a ficha antes de registar
+function garantirFicha(msg){if(PROF||MP||fichaAberta())return true;read();const n=String(S.nome||'').trim();
+  if(!n){msg('Nada foi registado: abra primeiro a ficha do professor, na lista de professores.','var(--coral)');return false}
+  if(L.some(t=>norm(t.nome)===norm(n))){msg(`Nada foi registado: ${n} já tem ficha na lista. Abra essa ficha e registe lá.`,'var(--coral)');return false}
+  if(!confirm(`${n} ainda não está na lista de professores.\n\nGuardar a ficha na lista e continuar?`)){msg('Nada foi registado: a ficha ainda não está na lista.','var(--coral)');return false}
+  guardarFicha();return true}
+// só diz que ficou guardado depois de a base de dados confirmar
+function confirmarGuardado(msg,ok){if(!cloudOn){msg('Sem ligação à base de dados: ficou só neste navegador.','var(--coral)');return}
+  msg('A guardar…');const f=r=>{if(r){msg(ok,'var(--teal)');return}aposSync.push(f);msg('Ainda não foi possível guardar na base de dados. Não feche esta página: volto a tentar.','var(--coral)')};aposSync.push(f);
+  clearTimeout(syncT);syncT=null;doSync()}
+// antes de trocar de ficha: avisa se há coisas escritas e ainda não registadas
+function podeTrocar(){if(PROF||MP)return true;const p=[];
+  if(D.edit>=0||D.desc.trim()||D.sess.some(x=>x.sai))p.push('uma atividade começada e não registada');
+  if(FD.edit||FD.titulo.trim()||FD.file)p.push('uma formação começada e não registada');
+  if(!fichaAberta()&&(String(S.nome||'').trim()||(S.acts||[]).length||(S.form||[]).length))p.push(`a ficha de ${String(S.nome||'').trim()||'um professor sem nome'}, que ainda não está na lista`);
+  return !p.length||confirm(`Tem ${p.join(' e ')}.\n\nSe continuar, perde-se. Continuar?`)}
 // ---- avisar professores por e-mail (abre o programa de e-mail com os professores em BCC) ----
 let MAIL=null;
 const encM=e=>String(e).replace(/[%&?#=+ ]/g,c=>encodeURIComponent(c));
@@ -908,12 +931,12 @@ const copy=async(t,ok)=>{try{await navigator.clipboard.writeText(t);flash(ok)}ca
 $('csvAct').addEventListener('click',()=>{const lines=[['Professor','Atividade','Data','Período','Entrada','Saída','Horas'].map(q).join(';')];
   (S.acts||[]).forEach(x=>(x.sess||[{data:x.data,ent:'',sai:'',h:x.h}]).forEach(s=>{const m=s.ent?dur(s.ent,s.sai):num(s.h)*60;lines.push([q(S.nome||''),q(x.desc),s.data?dataPT(s.data):'',s.ent?periodo(s.ent):'',s.ent,s.sai,(m/60).toFixed(2).replace('.',',')].join(';'))}));
   copy(lines.join('\n'),'Registo copiado.')});
-$('save').addEventListener('click',()=>{read();if(!S.pid)S.pid=mkid();const cp=JSON.parse(JSON.stringify(S));if(editIdx>=0&&L[editIdx])L[editIdx]=cp;else{L.push(cp);editIdx=L.length-1}render();flash('Guardado.')});
-$('novo').addEventListener('click',()=>{const keep={nivel:'',bc:S.bc,dur:S.dur,pct:S.pct,ferBase:S.ferBase,fer4:S.fer4};S=Object.assign(blank(),keep);editIdx=-1;resetDraft();fill();render();$('nome').focus()});
+$('save').addEventListener('click',()=>{guardarFicha();render();const m=(t,c)=>{$('msg').textContent=t;$('msg').style.color=c||''};confirmarGuardado(m,`Ficha de ${S.nome||'professor'} guardada ✓`)});
+$('novo').addEventListener('click',()=>{if(!podeTrocar())return;actMsg('');foMsg('');const keep={nivel:'',bc:S.bc,dur:S.dur,pct:S.pct,ferBase:S.ferBase,fer4:S.fer4};S=Object.assign(blank(),keep);editIdx=-1;resetDraft();fill();render();$('nome').focus()});
 $('tLista').addEventListener('click',e=>{const pg=e.target.closest('[data-pgo]');if(pg){const bx=$(pg.dataset.pgo);if(bx){bx.scrollIntoView({behavior:'smooth',block:'start'});bx.style.outline='2px solid var(--wine)';setTimeout(()=>bx.style.outline='',1800)}return}});
 $('tLista').addEventListener('click',e=>{if(e.target.closest('[data-pgo]'))return;const l=e.target.closest('[data-ll]'),r=e.target.closest('[data-lr]'),x=e.target.closest('[data-lx]');
   if(x){const id=x.dataset.lx;LABERTOS.has(id)?LABERTOS.delete(id):LABERTOS.add(id);render();return}
-  if(l){TSABERTO=false;HORABERTO=false;editIdx=+l.dataset.ll;S=Object.assign(blank(),JSON.parse(JSON.stringify(L[editIdx])));resetDraft();fill();render();window.scrollTo({top:0,behavior:'smooth'})}
+  if(l){if(!podeTrocar())return;actMsg('');foMsg('');TSABERTO=false;HORABERTO=false;editIdx=+l.dataset.ll;S=Object.assign(blank(),JSON.parse(JSON.stringify(L[editIdx])));resetDraft();fill();render();window.scrollTo({top:0,behavior:'smooth'})}
   if(r){const i=+r.dataset.lr;L.splice(i,1);if(editIdx===i)editIdx=-1;else if(editIdx>i)editIdx--;render()}});
 $('csv').addEventListener('click',()=>{const d=m=>(m/60).toFixed(2).replace('.',',');const src=L.length?L:[S];
   const lines=[['Ano letivo','Professor','Horas letivas','Blocos','Duração bloco (min)','Minutos lecionados','Não letiva (h)','Individual (h)','Estabelecimento/semana (h)','Banco/semana (h)','Dias letivos','Semanas','Banco estabelecimento (h)','Dias de paragem creditados','Banco paragens (h)','Férias marcadas','Direito a férias','Banco total (h)','Usado (h)','Saldo (h)','Nível','Retribuição base (€)','Horas acima/abaixo de 22','Acréscimo/redução mensal (€)','Retribuição mensal a pagar (€)','Dias com subsídio de alimentação','Subsídio de alimentação (€)','Custo total para a entidade após TSU (€)','Tempo de serviço (dias)','Formação concluída em '+foY0()+' (h)','Formação devida em '+foY0()+' (h)','Formação em falta em '+foY0()+' (h)'].map(q).join(';')];
@@ -1405,14 +1428,17 @@ $('foAdd').addEventListener('click',async()=>{const h=num(FD.horas),fim=FD.fim||
   if(MP){if(PREV){alert('Pré-visualização: o professor envia daqui a formação para validação. Nada foi enviado.');return}return foEnviar({tit,h,ini,fim})}
   const ed=foAchar(FD.edit),tipo=ed?ed.tipo:FD.tipo,lista=tipo==='escola'?foEsc():(S.form=S.form||[]);
   if(lista.some(f=>(!ed||f.id!==ed.f.id)&&norm(f.titulo)===norm(tit)&&(f.fim||f.ini)===fim)){foMsg('Esta formação já está registada (mesma ação e mesma data).','var(--coral)');return}
-  const old=ed?ed.f.cert:null;let cert=FD.cert,aviso='';
-  if(FD.file){$('foAdd').disabled=true;foMsg('A guardar o certificado…');try{cert=await guardarCert(FD.file,tipo==='escola'?'escola':(S.pid||'sem-ficha'))}catch(e){aviso=' Não foi possível guardar o certificado.'}$('foAdd').disabled=false}
+  if(tipo==='prof'&&!garantirFicha(foMsg))return;
+  const quem=S.pid,old=ed?ed.f.cert:null;let cert=FD.cert,aviso='';
+  if(FD.file){$('foAdd').disabled=true;foMsg('A guardar o certificado…');try{cert=await guardarCert(FD.file,tipo==='escola'?'escola':(S.pid||'sem-ficha'))}catch(e){aviso=' Não foi possível guardar o certificado.'}$('foAdd').disabled=false;
+    if(tipo==='prof'&&S.pid!==quem){foMsg('Nada foi registado: a ficha aberta mudou enquanto o certificado era guardado. Abra a ficha certa e registe de novo.','var(--coral)');return}}
   const f={...(ed?ed.f:{}),id:ed?ed.f.id:mkid(),titulo:tit.slice(0,200),entidade:FD.entidade.trim().slice(0,200),ini,fim,horas:String(h),mod:FD.mod,acred:!!FD.acred,cert:cert||null};
   if(ed)lista[ed.i]=f;else lista.push(f);
   if(tipo==='prof')foSyncL();
   if(old&&(!cert||old.id!==cert.id))apagarCert(old);
   const y=+fim.slice(0,4),Y0=foY0();resetFD();fdFill();render();
-  foMsg((tipo==='escola'?`Formação registada para todos os professores: ${hh(h)} em ${y}. Marque as faltas em cada professor.`:`Formação registada em ${S.nome||'este professor'}: ${hh(h)} em ${y}.`)+(y<Y0-3||y>Y0?` Fora dos anos contados (${Y0-3} a ${Y0}).`:'')+aviso,aviso?'var(--coral)':'var(--teal)')});
+  const txt=(tipo==='escola'?`Formação registada para todos os professores: ${hh(h)} em ${y}. Marque as faltas em cada professor.`:`Formação registada em ${S.nome||'este professor'}: ${hh(h)} em ${y}.`)+(y<Y0-3||y>Y0?` Fora dos anos contados (${Y0-3} a ${Y0}).`:'')+aviso;
+  confirmarGuardado((t,c)=>foMsg(t,aviso?'var(--coral)':c),txt+' Guardada na base de dados ✓')});
 $('foCancel').addEventListener('click',()=>{resetFD();fdFill();foMsg('');renderFO()});
 $('foBand').addEventListener('click',e=>{const v=e.target.closest('[data-fv]'),ed=e.target.closest('[data-fe]'),rm=e.target.closest('[data-fx]');
   if(v){const x=foAchar(v.dataset.fv);if(x&&x.f.cert)verCert(x.f.cert,x.f.titulo)}
@@ -1473,42 +1499,76 @@ function travar(){document.querySelectorAll('#frm input,#frm select,#frm textare
 render=(r=>function(){r();if(MP)travar();try{verBtn()}catch(e){}try{if(MAIL&&!mailAct()){MAIL=null;$('mailBox').hidden=true}}catch(e){}})(render);
 fill();render();
 // ---- base de dados da AMOA (Supabase) ----
-// estado/geral: calendário, professor aberto, ordem da lista · professores/<pid>: um registo por professor
+// estado/geral: calendário e ordem da lista (a ficha aberta é de cada pessoa e fica no navegador) · professores/<pid>: um registo por professor
 // atividades_pendentes: atividades enviadas pelos professores na página /registo
 const SB_URL='https://alnnjuseidqavtlnfolf.supabase.co',SB_KEY='sb_publishable_MOvX9YqFHWkJV-JT5zjBMQ_j9Z5n5uL';
 const sb=window.supabase?window.supabase.createClient(SB_URL,SB_KEY):null;
 const CLIENT='c'+mkid();
-let cloudOn=false,syncT=null,syncing=false,syncAgain=false,ME=null,remoteT=null;const lastW={};
+let cloudOn=false,syncT=null,syncing=false,syncAgain=false,ME=null,remoteT=null,syncFalhou=false,LEGADO=null,aposSync=[];const lastW={};
 const cloudMsg=(t,c)=>{const el=$('cloud');if(el){el.textContent=t;el.style.color=c||''}};
 const ensurePids=()=>{L.forEach(t=>{if(!t.pid)t.pid=mkid()});if(editIdx>=0&&L[editIdx])S.pid=L[editIdx].pid};
 const sbErr=r=>{if(r&&r.error)throw r.error;return r};
-function scheduleSync(){if(!cloudOn)return;clearTimeout(syncT);cloudMsg('A guardar…');syncT=setTimeout(()=>{syncT=null;doSync()},1200)}
+// POR_ENVIAR fica marcado enquanto houver alterações que a base de dados ainda não confirmou
+const POR_ENVIAR='amoa-por-enviar',porEnviar=v=>{try{v?localStorage.setItem(POR_ENVIAR,'1'):localStorage.removeItem(POR_ENVIAR)}catch(e){}};
+function scheduleSync(){if(!cloudOn)return;porEnviar(true);clearTimeout(syncT);cloudMsg('A guardar…');syncT=setTimeout(()=>{syncT=null;doSync()},1200)}
+const geralJson=ordem=>JSON.stringify({G,ordem,...(LEGADO?{S:LEGADO,editIdx:-1}:{})});
+const fimSync=r=>{const l=aposSync;aposSync=[];l.forEach(f=>{try{f(r)}catch(e){}})};
 async function doSync(){if(!cloudOn)return;if(syncing){syncAgain=true;return}syncing=true;
-  try{ensurePids();const ordem=L.map(t=>t.pid),gj=JSON.stringify({G,S,editIdx,ordem}),agora=new Date().toISOString();
+  try{ensurePids();const ordem=L.map(t=>t.pid),gj=geralJson(ordem),agora=new Date().toISOString();
     if(lastW.geral!==gj){sbErr(await sb.from('estado').upsert({id:'geral',data:JSON.parse(gj),atualizado:agora,atualizado_por:CLIENT}));lastW.geral=gj}
     const vivos=new Set(),mud=[];L.forEach((t,i)=>{vivos.add(t.pid);const j=JSON.stringify(t)+'|'+i;if(lastW['p:'+t.pid]!==j)mud.push({pid:t.pid,data:JSON.parse(JSON.stringify(t)),ordem:i,atualizado:agora,atualizado_por:CLIENT,_j:j})});
     if(mud.length){sbErr(await sb.from('professores').upsert(mud.map(({_j,...r})=>r)));mud.forEach(r=>lastW['p:'+r.pid]=r._j)}
     const mortos=Object.keys(lastW).filter(k=>k.startsWith('p:')&&!vivos.has(k.slice(2))).map(k=>k.slice(2));
     if(mortos.length){sbErr(await sb.from('professores').delete().in('pid',mortos));mortos.forEach(p=>delete lastW['p:'+p])}
-    cloudMsg('Guardado na base de dados ✓ · disponível noutros computadores','var(--teal)')}
-  catch(e){cloudMsg('Não foi possível guardar na base de dados; os dados ficam neste navegador e volto a tentar.','var(--coral)');setTimeout(scheduleSync,8000)}
+    syncFalhou=false;
+    if(!fichaAberta()&&(String(S.nome||'').trim()||(S.acts||[]).length||(S.form||[]).length))cloudMsg('Rascunho: esta ficha ainda não está na lista. Carregue em «Guardar professor na lista».','var(--coral)');
+    else cloudMsg('Guardado na base de dados ✓ · disponível noutros computadores','var(--teal)');
+    if(!syncAgain){if(!syncT)porEnviar(false);fimSync(true)}}
+  catch(e){syncFalhou=true;fimSync(false);cloudMsg('Não foi possível guardar na base de dados; os dados ficam neste navegador e volto a tentar.','var(--coral)');setTimeout(scheduleSync,8000)}
   finally{syncing=false;if(syncAgain){syncAgain=false;scheduleSync()}}}
-function aplicarNuvem(geral,profs){const byId={};profs.forEach(r=>{if(r&&r.data){const t=r.data;t.pid=r.pid;byId[r.pid]=t}});
+window.addEventListener('beforeunload',e=>{if(cloudOn&&(syncT||syncing||syncFalhou)){e.preventDefault();e.returnValue=''}});
+// a ficha que esta pessoa tem aberta, com o que mudou na base de dados: as atividades e formações são sempre as da
+// base de dados; nos outros campos mantém o que a pessoa alterou e ainda não guardou
+const daFicha=['acts','form','foPres','foDev','pid'];
+function juntarFicha(minha,base,nova){const r=Object.assign(blank(),JSON.parse(JSON.stringify(nova)));
+  Object.keys(minha).forEach(k=>{if(daFicha.includes(k))return;if(base&&base[k]!==undefined&&JSON.stringify(minha[k])!==JSON.stringify(base[k]))r[k]=minha[k]});return r}
+function aplicarNuvem(geral,profs){const byId={},antes=S,base=editIdx>=0?L[editIdx]:null,rascunho=D,edId=D.edit>=0&&S.acts[D.edit]?S.acts[D.edit].id:'',fd=FD;profs.forEach(r=>{if(r&&r.data){const t=r.data;t.pid=r.pid;byId[r.pid]=t}});
   const ordem=Array.isArray(geral.ordem)?geral.ordem:Object.keys(byId);
   L=ordem.map(id=>byId[id]).filter(Boolean).concat(Object.values(byId).filter(t=>!ordem.includes(t.pid)));
-  if(geral.G)G=Object.assign({Y:curY(),anos:{}},geral.G);S=Object.assign(blank(),geral.S||{});editIdx=typeof geral.editIdx==='number'&&geral.editIdx<L.length?geral.editIdx:-1;
-  lastW.geral=JSON.stringify({G,S,editIdx,ordem:L.map(t=>t.pid)});L.forEach((t,i)=>{lastW['p:'+t.pid]=JSON.stringify(t)+'|'+i});
+  if(geral.G)G=Object.assign({Y:curY(),anos:{}},geral.G);
+  const minha=antes.pid&&byId[antes.pid],solta=!minha&&!base;
+  if(minha){S=juntarFicha(antes,base,minha);editIdx=L.indexOf(minha)}else{S=solta?antes:blank();editIdx=-1}
+  lastW.geral=geralJson(L.map(t=>t.pid));L.forEach((t,i)=>{lastW['p:'+t.pid]=JSON.stringify(t)+'|'+i});
   try{localStorage.setItem(KEY,JSON.stringify({S,L,editIdx,G}))}catch(e){}
-  setTab(G.tab||'2025');$('tabSal').value=G.tab||'2025';nivelOpts();resetDraft();fill();render()}
+  setTab(G.tab||'2025');$('tabSal').value=G.tab||'2025';nivelOpts();resetDraft();fill();
+  // o que se está a escrever não se perde quando chegam alterações de outro computador
+  if(minha||solta){const n=edId?S.acts.findIndex(a=>a.id===edId):-1;if(!edId||n>=0){D=rascunho;D.edit=n}FD=fd;fdFill()}
+  render()}
+// atividades e formações que ficaram num rascunho antigo e nunca chegaram à ficha
+function porGuardar(r,base){const t=r&&r.pid&&L.find(x=>x.pid===r.pid);if(!t)return null;const kz=sessKeys(t.acts),ja=new Set([...(t.acts||[]),...(t.form||[]),...((base&&base.acts)||[]),...((base&&base.form)||[])].map(x=>x.id).filter(Boolean));
+  const acts=(r.acts||[]).filter(a=>!ja.has(a.id)&&!(a.sess||[]).some(x=>kz.has(sk(x)))),form=(r.form||[]).filter(f=>!ja.has(f.id)&&!(t.form||[]).some(x=>norm(x.titulo)===norm(f.titulo)&&(x.fim||x.ini)===(f.fim||f.ini)));
+  return acts.length||form.length?{t,acts,form}:null}
+function recuperarRascunho(r,base){const x=porGuardar(r,base);if(!x)return;
+  if(!confirm(`Encontrei registos na ficha de ${x.t.nome||'um professor'} que ficaram só em rascunho:\n\n${x.acts.map(a=>'• Atividade: '+a.desc).concat(x.form.map(f=>'• Formação: '+f.titulo)).join('\n')}\n\nOK: guardar na ficha. Cancelar: descartar.`))return;
+  x.t.acts=(x.t.acts||[]).concat(JSON.parse(JSON.stringify(x.acts)));x.t.form=(x.t.form||[]).concat(JSON.parse(JSON.stringify(x.form)));
+  if(S.pid===x.t.pid){S.acts=JSON.parse(JSON.stringify(x.t.acts));S.form=JSON.parse(JSON.stringify(x.t.form))}}
 async function lerNuvem(){const [g,ps]=await Promise.all([sb.from('estado').select('data').eq('id','geral').maybeSingle(),sb.from('professores').select('pid,data,ordem').order('ordem')]);sbErr(g);sbErr(ps);return{geral:g.data&&g.data.data,profs:ps.data||[]}}
 async function iniciarNuvem(){
   cloudMsg('A ligar à base de dados…');
   try{const r=await lerNuvem();
-    if(r.geral){aplicarNuvem(r.geral,r.profs);cloudOn=true;cloudMsg('Dados carregados da base de dados ✓','var(--teal)')}
+    if(r.geral){const meu=JSON.parse(JSON.stringify(S)),mb=editIdx>=0&&L[editIdx]?JSON.parse(JSON.stringify(L[editIdx])):null,velho=r.geral.S||null;
+      const vazia=x=>!x||!(String(x.nome||'').trim()||(x.acts||[]).length||(x.form||[]).length);
+      aplicarNuvem(r.geral,r.profs);cloudOn=true;cloudMsg('Dados carregados da base de dados ✓','var(--teal)');
+      recuperarRascunho(meu,localStorage.getItem(POR_ENVIAR)?null:mb);
+      // rascunho partilhado das versões anteriores: recupera-o uma vez e deixa de o usar
+      if(!vazia(velho)){if(L.some(t=>t.pid===velho.pid))recuperarRascunho(velho,null);
+        else if(vazia(S)){S=Object.assign(blank(),velho);editIdx=-1;resetDraft();fill()}
+        else if(JSON.stringify(velho.acts)!==JSON.stringify(S.acts))LEGADO=velho}
+      if(velho&&!LEGADO)lastW.geral='';render()}
     else{cloudOn=true;ensurePids();cloudMsg('A copiar os dados deste navegador para a base de dados…');await doSync()}
     // alterações feitas noutro computador chegam aqui
     const remoto=p=>{const n=p.new||{};if(PREV||n.atualizado_por===CLIENT)return;clearTimeout(remoteT);remoteT=setTimeout(async()=>{if(syncT||syncing){remoteT=setTimeout(()=>remoto(p),2000);return}
-      try{const r2=await lerNuvem();if(!r2.geral)return;const j=JSON.stringify({G:r2.geral.G,S:r2.geral.S,editIdx:r2.geral.editIdx,ordem:r2.geral.ordem});
+      try{const r2=await lerNuvem();if(!r2.geral)return;const j=JSON.stringify({G:r2.geral.G,ordem:r2.geral.ordem});
         const pj=r2.profs.map(x=>JSON.stringify(Object.assign(x.data||{},{pid:x.pid}))).join('\n'),lj=L.map(t=>JSON.stringify(t)).join('\n');if(j===lastW.geral&&pj===lj)return;
         aplicarNuvem(r2.geral,r2.profs);cloudMsg('Atualizado com alterações feitas noutro computador ✓','var(--teal)')}catch(e){}},700)};
     sb.channel('amoa-calc').on('postgres_changes',{event:'*',schema:'public',table:'estado'},remoto).on('postgres_changes',{event:'*',schema:'public',table:'professores'},remoto)
